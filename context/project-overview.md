@@ -517,6 +517,11 @@ All limit checks happen **server-side** through `src/lib/plan.ts`.
 
 **Style:** modern, minimal, developer-focused (references: Notion, Linear, Raycast). Dark mode default, light optional. Clean typography, generous whitespace, subtle borders/shadows. Syntax highlighting via Shiki.
 
+**Screenshots:** refer to the screenshots below as a base for the dashboard UI. It does not have to be an exact. Use it as a refernce.
+
+- @context/screenshots/dashboard-ui-main.png
+- @context/screenshots/dashboard-ui-drawer.png
+
 **Layout**
 
 ```
