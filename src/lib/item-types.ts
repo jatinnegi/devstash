@@ -22,3 +22,28 @@ export const ITEM_TYPE_ICONS: Record<string, LucideIcon> = {
 export function getItemTypeIcon(iconName: string): LucideIcon {
   return ITEM_TYPE_ICONS[iconName] ?? File;
 }
+
+export interface ItemTypeClasses {
+  border: string;
+  iconBg: string;
+}
+
+// Static class strings so Tailwind can detect them at build time.
+const ITEM_TYPE_CLASSES: Record<string, ItemTypeClasses> = {
+  snippet: { border: "border-l-[#3b82f6]", iconBg: "bg-[#3b82f6]/10" },
+  prompt: { border: "border-l-[#8b5cf6]", iconBg: "bg-[#8b5cf6]/10" },
+  command: { border: "border-l-[#f97316]", iconBg: "bg-[#f97316]/10" },
+  note: { border: "border-l-[#fde047]", iconBg: "bg-[#fde047]/10" },
+  link: { border: "border-l-[#10b981]", iconBg: "bg-[#10b981]/10" },
+  file: { border: "border-l-[#6b7280]", iconBg: "bg-[#6b7280]/10" },
+  image: { border: "border-l-[#ec4899]", iconBg: "bg-[#ec4899]/10" },
+};
+
+const FALLBACK_TYPE_CLASSES: ItemTypeClasses = {
+  border: "border-l-border",
+  iconBg: "bg-muted",
+};
+
+export function getItemTypeClasses(typeName: string): ItemTypeClasses {
+  return ITEM_TYPE_CLASSES[typeName] ?? FALLBACK_TYPE_CLASSES;
+}

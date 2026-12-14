@@ -1,3 +1,48 @@
+import { Clock, Pin } from "lucide-react";
+
+import { CollectionCard } from "@/components/dashboard/CollectionCard";
+import { DashboardSection } from "@/components/dashboard/DashboardSection";
+import { ItemCard } from "@/components/dashboard/ItemCard";
+import { StatsCards } from "@/components/dashboard/StatsCards";
+import { getDashboardData } from "@/data/dashboard";
+
 export default function DashboardPage() {
-  return <h2 className="text-2xl font-semibold tracking-tight">Main</h2>;
+  const { stats, recentCollections, pinnedItems, recentItems } = getDashboardData();
+
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-10 pb-10">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
+        <p className="text-muted-foreground">Your developer knowledge hub</p>
+      </header>
+
+      <StatsCards stats={stats} />
+
+      <DashboardSection title="Recent collections" viewAllHref="/collections">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {recentCollections.map((collection) => (
+            <CollectionCard key={collection.id} collection={collection} />
+          ))}
+        </div>
+      </DashboardSection>
+
+      {pinnedItems.length > 0 && (
+        <DashboardSection title="Pinned" icon={Pin}>
+          <div className="flex flex-col gap-3">
+            {pinnedItems.map((item) => (
+              <ItemCard key={item.id} item={item} />
+            ))}
+          </div>
+        </DashboardSection>
+      )}
+
+      <DashboardSection title="Recent items" icon={Clock}>
+        <div className="flex flex-col gap-3">
+          {recentItems.map((item) => (
+            <ItemCard key={item.id} item={item} />
+          ))}
+        </div>
+      </DashboardSection>
+    </div>
+  );
 }
