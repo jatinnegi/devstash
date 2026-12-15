@@ -9,6 +9,66 @@ import {
   Terminal,
 } from "lucide-react";
 
+// System types seeded by prisma/seed.ts (isSystem: true, userId: null).
+export const SYSTEM_ITEM_TYPES = [
+  {
+    name: "snippet",
+    slug: "snippets",
+    icon: "Code",
+    color: "#3b82f6",
+    contentType: "TEXT",
+    pro: false,
+  },
+  {
+    name: "prompt",
+    slug: "prompts",
+    icon: "Sparkles",
+    color: "#8b5cf6",
+    contentType: "TEXT",
+    pro: false,
+  },
+  {
+    name: "command",
+    slug: "commands",
+    icon: "Terminal",
+    color: "#f97316",
+    contentType: "TEXT",
+    pro: false,
+  },
+  {
+    name: "note",
+    slug: "notes",
+    icon: "StickyNote",
+    color: "#fde047",
+    contentType: "TEXT",
+    pro: false,
+  },
+  {
+    name: "link",
+    slug: "links",
+    icon: "Link",
+    color: "#10b981",
+    contentType: "URL",
+    pro: false,
+  },
+  {
+    name: "file",
+    slug: "files",
+    icon: "File",
+    color: "#6b7280",
+    contentType: "FILE",
+    pro: true,
+  },
+  {
+    name: "image",
+    slug: "images",
+    icon: "Image",
+    color: "#ec4899",
+    contentType: "FILE",
+    pro: true,
+  },
+] as const;
+
 export const ITEM_TYPE_ICONS: Record<string, LucideIcon> = {
   Code,
   Sparkles,
