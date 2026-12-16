@@ -4,10 +4,18 @@ import { CollectionCard } from "@/components/dashboard/CollectionCard";
 import { DashboardSection } from "@/components/dashboard/DashboardSection";
 import { ItemCard } from "@/components/dashboard/ItemCard";
 import { StatsCards } from "@/components/dashboard/StatsCards";
-import { getDashboardData } from "@/data/dashboard";
+import { getDashboardItemData } from "@/data/dashboard";
+import { getCollectionStats, getRecentCollections } from "@/lib/db/collections";
+import { getCurrentUserId } from "@/lib/db/user";
 
-export default function DashboardPage() {
-  const { stats, recentCollections, pinnedItems, recentItems } = getDashboardData();
+export default async function DashboardPage() {
+  const userId = await getCurrentUserId();
+  const [recentCollections, collectionStats] = await Promise.all([
+    getRecentCollections(userId),
+    getCollectionStats(userId),
+  ]);
+  const { stats: itemStats, pinnedItems, recentItems } = getDashboardItemData();
+  const stats = { ...itemStats, ...collectionStats };
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-10 pb-10">
