@@ -32,9 +32,3 @@ export interface DashboardItem {
   createdAt: string;
   itemType: DashboardItemType | null;
 }
-
-export interface DashboardItemData {
-  stats: Pick<DashboardStats, "items" | "favoriteItems">;
-  pinnedItems: DashboardItem[];
-  recentItems: DashboardItem[];
-}
