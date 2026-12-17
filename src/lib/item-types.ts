@@ -69,6 +69,22 @@ export const SYSTEM_ITEM_TYPES = [
   },
 ] as const;
 
+// Display order of item types in the sidebar. Unknown (custom) types go last.
+const ITEM_TYPE_DISPLAY_ORDER = [
+  "snippet",
+  "prompt",
+  "command",
+  "note",
+  "file",
+  "image",
+  "link",
+];
+
+export function getItemTypeSortIndex(typeName: string): number {
+  const index = ITEM_TYPE_DISPLAY_ORDER.indexOf(typeName);
+  return index === -1 ? ITEM_TYPE_DISPLAY_ORDER.length : index;
+}
+
 export const ITEM_TYPE_ICONS: Record<string, LucideIcon> = {
   Code,
   Sparkles,

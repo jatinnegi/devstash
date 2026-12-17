@@ -1,6 +1,6 @@
 "use client";
 
-import { Folder, Star } from "lucide-react";
+import { Circle, Star } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -14,6 +14,14 @@ interface SidebarCollectionsProps {
   onNavigate?: () => void;
 }
 
+// Dot in the color of the collection's most-used item type.
+function TypeDot({ color }: { color: string | null }) {
+  if (!color) {
+    return <Circle className="size-2.5! fill-muted-foreground text-muted-foreground" />;
+  }
+  return <Circle fill={color} color={color} className="size-2.5!" />;
+}
+
 export function SidebarCollections({
   favoriteCollections,
   recentCollections,
@@ -21,21 +29,15 @@ export function SidebarCollections({
 }: SidebarCollectionsProps) {
   const pathname = usePathname();
 
-  const renderLink = (collection: SidebarCollection) => {
+  const renderLink = (collection: SidebarCollection, icon: React.ReactNode) => {
     const href = `/collections/${collection.id}`;
     return (
       <SidebarLink
         key={collection.id}
         href={href}
         label={collection.name}
-        icon={<Folder className="text-muted-foreground" />}
-        trailing={
-          collection.isFavorite ? (
-            <Star className="size-3.5 fill-amber-400 text-amber-400" aria-label="Favorite" />
-          ) : (
-            collection.itemCount
-          )
-        }
+        icon={icon}
+        trailing={collection.itemCount}
         active={pathname === href}
         onNavigate={onNavigate}
       />
@@ -47,13 +49,20 @@ export function SidebarCollections({
       {favoriteCollections.length > 0 && (
         <>
           <SidebarGroupLabel>Favorites</SidebarGroupLabel>
-          {favoriteCollections.map(renderLink)}
+          {favoriteCollections.map((collection) =>
+            renderLink(
+              collection,
+              <Star className="fill-amber-400 text-amber-400" aria-label="Favorite" />,
+            ),
+          )}
         </>
       )}
       {recentCollections.length > 0 && (
         <>
           <SidebarGroupLabel>Recent</SidebarGroupLabel>
-          {recentCollections.map(renderLink)}
+          {recentCollections.map((collection) =>
+            renderLink(collection, <TypeDot color={collection.color} />),
+          )}
         </>
       )}
       <Link

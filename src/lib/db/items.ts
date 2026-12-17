@@ -2,7 +2,9 @@ import "server-only";
 
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
+import { getItemTypeSortIndex } from "@/lib/item-types";
 import type { DashboardItem } from "@/types/dashboard";
+import type { SidebarItemType } from "@/types/sidebar";
 
 const RECENT_ITEMS_LIMIT = 10;
 
@@ -58,6 +60,30 @@ export async function getRecentItems(
     select: DASHBOARD_ITEM_SELECT,
   });
   return items.map(toDashboardItem);
+}
+
+// Item types available to the user (system types + their own), each with the
+// user's item count, in sidebar order.
+export async function getItemTypesWithCounts(userId: string): Promise<SidebarItemType[]> {
+  const types = await prisma.itemType.findMany({
+    where: { OR: [{ isSystem: true }, { userId }] },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      icon: true,
+      color: true,
+      _count: { select: { items: { where: { userId } } } },
+    },
+  });
+
+  return types
+    .map(({ _count, ...type }) => ({ ...type, itemCount: _count.items }))
+    .sort(
+      (a, b) =>
+        getItemTypeSortIndex(a.name) - getItemTypeSortIndex(b.name) ||
+        a.name.localeCompare(b.name),
+    );
 }
 
 export async function getItemStats(userId: string): Promise<ItemStats> {

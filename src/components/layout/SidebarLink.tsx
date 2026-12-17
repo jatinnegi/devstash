@@ -42,7 +42,7 @@ export function SidebarLink({
       {!collapsed && (
         <>
           <span className="truncate">{label}</span>
-          {trailing && (
+          {trailing != null && (
             <span className="ml-auto flex items-center text-xs text-muted-foreground tabular-nums">
               {trailing}
             </span>
