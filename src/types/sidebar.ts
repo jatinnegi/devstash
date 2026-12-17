@@ -11,7 +11,13 @@ export interface SidebarCollection {
   id: string;
   name: string;
   itemCount: number;
-  isFavorite: boolean;
+  // Color of the most-used item type (default type when empty); null if neither.
+  color: string | null;
+}
+
+export interface SidebarCollections {
+  favorites: SidebarCollection[];
+  recent: SidebarCollection[];
 }
 
 export interface SidebarUser {

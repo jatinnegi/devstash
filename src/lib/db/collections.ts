@@ -2,8 +2,10 @@ import "server-only";
 
 import { prisma } from "@/lib/db";
 import type { DashboardCollection, DashboardItemType } from "@/types/dashboard";
+import type { SidebarCollection, SidebarCollections } from "@/types/sidebar";
 
 const RECENT_COLLECTIONS_LIMIT = 6;
+const SIDEBAR_RECENT_COLLECTIONS_LIMIT = 5;
 
 const ITEM_TYPE_SELECT = { id: true, name: true, icon: true, color: true } as const;
 
@@ -56,6 +58,48 @@ export async function getRecentCollections(
       types,
     };
   });
+}
+
+// Favorite collections (all) and the most recently updated non-favorite ones.
+export async function getSidebarCollections(
+  userId: string,
+  recentLimit = SIDEBAR_RECENT_COLLECTIONS_LIMIT,
+): Promise<SidebarCollections> {
+  const select = {
+    id: true,
+    name: true,
+    defaultType: { select: ITEM_TYPE_SELECT },
+    items: { select: { item: { select: { itemType: { select: ITEM_TYPE_SELECT } } } } },
+  } as const;
+
+  const [favorites, recent] = await Promise.all([
+    prisma.collection.findMany({
+      where: { userId, isFavorite: true },
+      orderBy: { updatedAt: "desc" },
+      select,
+    }),
+    prisma.collection.findMany({
+      where: { userId, isFavorite: false },
+      orderBy: { updatedAt: "desc" },
+      take: recentLimit,
+      select,
+    }),
+  ]);
+
+  const toSidebarCollection = (collection: (typeof favorites)[number]): SidebarCollection => {
+    const [dominantType] = rankTypesByUsage(collection.items.map(({ item }) => item.itemType));
+    return {
+      id: collection.id,
+      name: collection.name,
+      itemCount: collection.items.length,
+      color: (dominantType ?? collection.defaultType)?.color ?? null,
+    };
+  };
+
+  return {
+    favorites: favorites.map(toSidebarCollection),
+    recent: recent.map(toSidebarCollection),
+  };
 }
 
 export async function getCollectionStats(userId: string): Promise<CollectionStats> {
