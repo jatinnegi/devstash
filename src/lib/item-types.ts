@@ -85,16 +85,19 @@ export function getItemTypeSortIndex(typeName: string): number {
   return index === -1 ? ITEM_TYPE_DISPLAY_ORDER.length : index;
 }
 
-const PRO_ITEM_TYPE_NAMES: readonly string[] = SYSTEM_ITEM_TYPES.filter((type) => type.pro).map(
-  (type) => type.name,
-);
+const PRO_ITEM_TYPE_NAMES: readonly string[] = SYSTEM_ITEM_TYPES.filter(
+  (type) => type.pro,
+).map((type) => type.name);
 
 // Only system types can be Pro-only; custom types are never flagged.
-export function isProItemType(type: { name: string; isSystem: boolean }): boolean {
+export function isProItemType(type: {
+  name: string;
+  isSystem: boolean;
+}): boolean {
   return type.isSystem && PRO_ITEM_TYPE_NAMES.includes(type.name);
 }
 
-export const ITEM_TYPE_ICONS: Record<string, LucideIcon> = {
+const ITEM_TYPE_ICONS: Record<string, LucideIcon> = {
   Code,
   Sparkles,
   Terminal,
