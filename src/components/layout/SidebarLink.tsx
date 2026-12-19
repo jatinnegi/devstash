@@ -9,6 +9,7 @@ interface SidebarLinkProps {
   href: string;
   label: string;
   icon: React.ReactNode;
+  badge?: React.ReactNode;
   trailing?: React.ReactNode;
   active?: boolean;
   collapsed?: boolean;
@@ -19,6 +20,7 @@ export function SidebarLink({
   href,
   label,
   icon,
+  badge,
   trailing,
   active = false,
   collapsed = false,
@@ -42,6 +44,7 @@ export function SidebarLink({
       {!collapsed && (
         <>
           <span className="truncate">{label}</span>
+          {badge}
           {trailing != null && (
             <span className="ml-auto flex items-center text-xs text-muted-foreground tabular-nums">
               {trailing}
