@@ -1,20 +1,10 @@
-# Current Feature: Pro Badge in Sidebar
+# Current Feature
 
 ## Status
 
-In Progress
-
 ## Goals
 
-- Show a "PRO" badge next to the Files and Images system types in the sidebar
-- Use the shadcn/ui `Badge` component (already installed)
-- Badge is clean and subtle, text is all uppercase ("PRO")
-
 ## Notes
-
-- Spec: `context/features/pro-badge-sidebar-spec.md`
-- Drive the badge from the `pro` flag in `SYSTEM_ITEM_TYPES` (`src/lib/item-types.ts`) rather than hardcoding the type names
-- Display only: no plan gating or enforcement in this feature
 
 ## History
 
@@ -30,3 +20,4 @@ In Progress
 - **2026-12-16** — Dashboard items (completed): pinned items, 10 recent items and the Items / Favorite Items stats on `/dashboard` now read from Neon via Prisma in `src/lib/db/items.ts` (`getPinnedItems`, `getRecentItems`, `getItemStats`), fetched in parallel with the collection reads in the server component; recent items ordered by `lastUsedAt` desc (nulls last) then `createdAt` desc; item card icon/border from the item type, tags sorted by name; pinned section hidden when empty; removed the mock-backed `src/data/dashboard.ts` and the `DashboardItemData` type. The sidebar is still mock data.
 - **2026-12-17** — Stats sidebar (completed): sidebar item types and collections now read from Neon via Prisma; `getItemTypesWithCounts` in `src/lib/db/items.ts` (system + user types with the user's item counts, order Snippets, Prompts, Commands, Notes, Files, Images, Links via `getItemTypeSortIndex` in `src/lib/item-types.ts`); `getSidebarCollections` in `src/lib/db/collections.ts` (all favorites + 5 most recently updated non-favorites); favorites show star → name → item count, recent show a dot in the most-used item type's color (falls back to `defaultType`) → name → item count; server `AppSidebar` loads the data behind a Suspense boundary with a `SidebarSkeleton` fallback; `SidebarLink` now renders a count of 0; `src/lib/mock-data.ts` trimmed to the sidebar user (still mock until Auth.js).
 - **2026-12-17** — Themes (completed): light and dark mode follow the OS setting (system preference is the default) and switch live; CSS-only, so no JS and no flash on load: the Tailwind `dark` variant and dark tokens use `@media (prefers-color-scheme: dark)` in `src/app/globals.css`, with `color-scheme` set for native controls; removed the hardcoded `dark` class from `<html>`; light palette tuned (off-white background with white cards, light gray sidebar, blue sidebar accent as in dark mode, darker muted text); `viewport.themeColor` follows the theme; item type colors, logo gradient and favorite stars are unchanged in both modes. No manual theme picker yet: the settings page will need a class-based switch such as `next-themes`.
+- **2026-12-19** — Pro badge in sidebar (completed): subtle uppercase "PRO" badge (shadcn `Badge`, outline variant, muted 10px text) next to the Files and Images types in the sidebar via new `src/components/layout/ProBadge.tsx`; driven by the `pro` flag in `SYSTEM_ITEM_TYPES` through `isProItemType` in `src/lib/item-types.ts` (system types only, so custom types are never flagged); `getItemTypesWithCounts` adds `isPro` to `SidebarItemType`; `SidebarLink` gains an optional `badge` slot after the label (hidden in the collapsed rail). Display only, no plan enforcement.
