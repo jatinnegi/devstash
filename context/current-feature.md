@@ -1,10 +1,20 @@
-# Current Feature
+# Current Feature: Pro Badge in Sidebar
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Show a "PRO" badge next to the Files and Images system types in the sidebar
+- Use the shadcn/ui `Badge` component (already installed)
+- Badge is clean and subtle, text is all uppercase ("PRO")
+
 ## Notes
+
+- Spec: `context/features/pro-badge-sidebar-spec.md`
+- Drive the badge from the `pro` flag in `SYSTEM_ITEM_TYPES` (`src/lib/item-types.ts`) rather than hardcoding the type names
+- Display only: no plan gating or enforcement in this feature
 
 ## History
 

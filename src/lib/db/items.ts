@@ -2,7 +2,7 @@ import "server-only";
 
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
-import { getItemTypeSortIndex } from "@/lib/item-types";
+import { getItemTypeSortIndex, isProItemType } from "@/lib/item-types";
 import type { DashboardItem } from "@/types/dashboard";
 import type { SidebarItemType } from "@/types/sidebar";
 
@@ -73,12 +73,17 @@ export async function getItemTypesWithCounts(userId: string): Promise<SidebarIte
       slug: true,
       icon: true,
       color: true,
+      isSystem: true,
       _count: { select: { items: { where: { userId } } } },
     },
   });
 
   return types
-    .map(({ _count, ...type }) => ({ ...type, itemCount: _count.items }))
+    .map(({ _count, isSystem, ...type }) => ({
+      ...type,
+      itemCount: _count.items,
+      isPro: isProItemType({ name: type.name, isSystem }),
+    }))
     .sort(
       (a, b) =>
         getItemTypeSortIndex(a.name) - getItemTypeSortIndex(b.name) ||

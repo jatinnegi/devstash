@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 
+import { ProBadge } from "@/components/layout/ProBadge";
 import { SidebarLink } from "@/components/layout/SidebarLink";
 import { SidebarSection } from "@/components/layout/SidebarSection";
 import { getItemTypeIcon } from "@/lib/item-types";
@@ -31,6 +32,7 @@ export function SidebarTypeLinks({ itemTypes, collapsed, onNavigate }: SidebarTy
             key={type.id}
             href={href}
             label={toLabel(type.slug)}
+            badge={type.isPro ? <ProBadge /> : undefined}
             icon={<Icon color={type.color} />}
             trailing={type.itemCount}
             active={pathname === href}

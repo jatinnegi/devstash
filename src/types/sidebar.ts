@@ -5,6 +5,7 @@ export interface SidebarItemType {
   icon: string;
   color: string;
   itemCount: number;
+  isPro: boolean;
 }
 
 export interface SidebarCollection {
