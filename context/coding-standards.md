@@ -68,7 +68,7 @@ Example v4 configuration:
 - Tailwind CSS for all styling
 - Use shadcn/ui components where applicable
 - No inline styles
-- Dark mode first, light mode as option
+- Support both light and dark mode (default follows the system preference); use theme tokens, not hardcoded colors
 
 ## Database
 
