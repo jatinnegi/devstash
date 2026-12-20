@@ -1,39 +1,10 @@
-# Current Feature: Collection Query Performance + Code Scan Quick Wins
+# Current Feature
 
 ## Status
 
-In Progress
-
 ## Goals
 
-Fixes from the 2026-12-19 code-scanner audit (findings #1, #2, #6 and #7).
-
-1. **Stop loading every item row to build collection cards (#1).** `getRecentCollections` and `getSidebarCollections` in `src/lib/db/collections.ts` select every `ItemCollection` → `Item` → `ItemType` row, only to count items and pick the most-used type. `getSidebarCollections` runs on every `(app)` page, and its favorites query has no limit.
-   - Get the item count from `_count: { select: { items: true } }`.
-   - Get the per-type counts for the returned collections from one grouped query, scoped by `userId`. Look up type details (`id`, `name`, `icon`, `color`) from a single read of the item types instead of repeating them on every row.
-   - Keep the output identical: same `DashboardCollection` / `SidebarCollection` shapes, same type ranking (count desc, then name asc), and the same `defaultType` fallback for empty collections.
-2. **Split the shared collection logic out of `collections.ts` (#2).**
-   - Move the type ranking and a `getDominantType` helper, which falls back to `defaultType` when the collection is empty, into `src/lib/db/collection-types.ts` (server-only).
-   - The dashboard and sidebar reads both call it instead of repeating the fallback (currently lines 57 and 95).
-   - `getRecentCollections`, `getSidebarCollections` and `getCollectionStats` keep their names and signatures, so callers don't change.
-3. **Quick wins (no behavior change):**
-   - Remove the leftover `/* config options here */` comment from `next.config.ts` (#6).
-   - `scripts/test-db.ts` (#7): read `DATABASE_URL` through `getConnectionString(): string` so it stays narrowed inside functions, and drop the `as string` cast. Run the 5 row counts with `Promise.all`.
-
 ## Notes
-
-- **Not included:**
-  - **#3 favorite star / logo colors → theme tokens:** left as they are on purpose in the Themes feature; it's a design change.
-  - **#4 duplicated type hex values:** they're there on purpose so Tailwind can find the classes; fixing it needs a token or build-check design.
-  - **#8 limit on pinned items:** changes what's shown, and an index change needs a migration.
-  - **#9 parallel seed writes:** dev-only, small gain.
-- **#5 dependencies are not a quick win:**
-  - `shadcn` must stay in `dependencies` because `src/app/globals.css` imports `shadcn/tailwind.css` at build time.
-  - Bumping `@types/node` from `^20` to the Node 26 version should be a separate change.
-- **Verify:**
-  - Dashboard collection cards and sidebar collections look the same as before: counts, border and dot colors, and type icons, including an empty collection, which should use `defaultType`.
-  - `npm run db:test` output is unchanged.
-  - `npm run build` and `npm run lint` pass.
 
 ## History
 
@@ -50,3 +21,4 @@ Fixes from the 2026-12-19 code-scanner audit (findings #1, #2, #6 and #7).
 - **2026-12-17** — Stats sidebar (completed): sidebar item types and collections now read from Neon via Prisma; `getItemTypesWithCounts` in `src/lib/db/items.ts` (system + user types with the user's item counts, order Snippets, Prompts, Commands, Notes, Files, Images, Links via `getItemTypeSortIndex` in `src/lib/item-types.ts`); `getSidebarCollections` in `src/lib/db/collections.ts` (all favorites + 5 most recently updated non-favorites); favorites show star → name → item count, recent show a dot in the most-used item type's color (falls back to `defaultType`) → name → item count; server `AppSidebar` loads the data behind a Suspense boundary with a `SidebarSkeleton` fallback; `SidebarLink` now renders a count of 0; `src/lib/mock-data.ts` trimmed to the sidebar user (still mock until Auth.js).
 - **2026-12-17** — Themes (completed): light and dark mode follow the OS setting (system preference is the default) and switch live; CSS-only, so no JS and no flash on load: the Tailwind `dark` variant and dark tokens use `@media (prefers-color-scheme: dark)` in `src/app/globals.css`, with `color-scheme` set for native controls; removed the hardcoded `dark` class from `<html>`; light palette tuned (off-white background with white cards, light gray sidebar, blue sidebar accent as in dark mode, darker muted text); `viewport.themeColor` follows the theme; item type colors, logo gradient and favorite stars are unchanged in both modes. No manual theme picker yet: the settings page will need a class-based switch such as `next-themes`.
 - **2026-12-19** — Pro badge in sidebar (completed): subtle uppercase "PRO" badge (shadcn `Badge`, outline variant, muted 10px text) next to the Files and Images types in the sidebar via new `src/components/layout/ProBadge.tsx`; driven by the `pro` flag in `SYSTEM_ITEM_TYPES` through `isProItemType` in `src/lib/item-types.ts` (system types only, so custom types are never flagged); `getItemTypesWithCounts` adds `isPro` to `SidebarItemType`; `SidebarLink` gains an optional `badge` slot after the label (hidden in the collapsed rail). Display only, no plan enforcement.
+- **2026-12-20** — Collection query performance + code scan quick wins (completed): fixes from the 2026-12-19 code-scanner audit; `getRecentCollections` and `getSidebarCollections` no longer load every item row: item counts come from `_count` and per-type counts from one grouped `$queryRaw` (`ItemCollection` ⋈ `Item`, scoped by `userId`), with type details from one read of the visible item types; type ranking (count desc, then name) and the dominant-type fallback to `defaultType` moved to new `src/lib/db/collection-types.ts` (`getCollectionTypes`, `getDominantType`), so `collections.ts` callers are unchanged; removed the leftover comment in `next.config.ts`; `scripts/test-db.ts` reads `DATABASE_URL` through `getConnectionString()` (no cast) and runs row counts in parallel. Not done: favorite/logo color tokens, duplicated type hex values, a pinned-items limit, parallel seed writes; `shadcn` stays in `dependencies` (`globals.css` imports `shadcn/tailwind.css`).
