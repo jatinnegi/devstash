@@ -1,10 +1,39 @@
-# Current Feature
+# Current Feature: Collection Query Performance + Code Scan Quick Wins
 
 ## Status
 
+In Progress
+
 ## Goals
 
+Fixes from the 2026-12-19 code-scanner audit (findings #1, #2, #6 and #7).
+
+1. **Stop loading every item row to build collection cards (#1).** `getRecentCollections` and `getSidebarCollections` in `src/lib/db/collections.ts` select every `ItemCollection` → `Item` → `ItemType` row, only to count items and pick the most-used type. `getSidebarCollections` runs on every `(app)` page, and its favorites query has no limit.
+   - Get the item count from `_count: { select: { items: true } }`.
+   - Get the per-type counts for the returned collections from one grouped query, scoped by `userId`. Look up type details (`id`, `name`, `icon`, `color`) from a single read of the item types instead of repeating them on every row.
+   - Keep the output identical: same `DashboardCollection` / `SidebarCollection` shapes, same type ranking (count desc, then name asc), and the same `defaultType` fallback for empty collections.
+2. **Split the shared collection logic out of `collections.ts` (#2).**
+   - Move the type ranking and a `getDominantType` helper, which falls back to `defaultType` when the collection is empty, into `src/lib/db/collection-types.ts` (server-only).
+   - The dashboard and sidebar reads both call it instead of repeating the fallback (currently lines 57 and 95).
+   - `getRecentCollections`, `getSidebarCollections` and `getCollectionStats` keep their names and signatures, so callers don't change.
+3. **Quick wins (no behavior change):**
+   - Remove the leftover `/* config options here */` comment from `next.config.ts` (#6).
+   - `scripts/test-db.ts` (#7): read `DATABASE_URL` through `getConnectionString(): string` so it stays narrowed inside functions, and drop the `as string` cast. Run the 5 row counts with `Promise.all`.
+
 ## Notes
+
+- **Not included:**
+  - **#3 favorite star / logo colors → theme tokens:** left as they are on purpose in the Themes feature; it's a design change.
+  - **#4 duplicated type hex values:** they're there on purpose so Tailwind can find the classes; fixing it needs a token or build-check design.
+  - **#8 limit on pinned items:** changes what's shown, and an index change needs a migration.
+  - **#9 parallel seed writes:** dev-only, small gain.
+- **#5 dependencies are not a quick win:**
+  - `shadcn` must stay in `dependencies` because `src/app/globals.css` imports `shadcn/tailwind.css` at build time.
+  - Bumping `@types/node` from `^20` to the Node 26 version should be a separate change.
+- **Verify:**
+  - Dashboard collection cards and sidebar collections look the same as before: counts, border and dot colors, and type icons, including an empty collection, which should use `defaultType`.
+  - `npm run db:test` output is unchanged.
+  - `npm run build` and `npm run lint` pass.
 
 ## History
 
