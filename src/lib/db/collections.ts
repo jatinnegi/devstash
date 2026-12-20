@@ -1,30 +1,23 @@
 import "server-only";
 
 import { prisma } from "@/lib/db";
-import type { DashboardCollection, DashboardItemType } from "@/types/dashboard";
+import { getCollectionTypes, getDominantType, ITEM_TYPE_SELECT } from "@/lib/db/collection-types";
+import type { DashboardCollection } from "@/types/dashboard";
 import type { SidebarCollection, SidebarCollections } from "@/types/sidebar";
 
 const RECENT_COLLECTIONS_LIMIT = 6;
 const SIDEBAR_RECENT_COLLECTIONS_LIMIT = 5;
 
-const ITEM_TYPE_SELECT = { id: true, name: true, icon: true, color: true } as const;
+const SIDEBAR_COLLECTION_SELECT = {
+  id: true,
+  name: true,
+  defaultType: { select: ITEM_TYPE_SELECT },
+  _count: { select: { items: true } },
+} as const;
 
 export interface CollectionStats {
   collections: number;
   favoriteCollections: number;
-}
-
-// Distinct item types in a collection, ordered by item count (most-used first).
-function rankTypesByUsage(types: DashboardItemType[]): DashboardItemType[] {
-  const counts = new Map<string, { type: DashboardItemType; count: number }>();
-  for (const type of types) {
-    const entry = counts.get(type.id);
-    if (entry) entry.count += 1;
-    else counts.set(type.id, { type, count: 1 });
-  }
-  return [...counts.values()]
-    .sort((a, b) => b.count - a.count || a.type.name.localeCompare(b.type.name))
-    .map((entry) => entry.type);
 }
 
 export async function getRecentCollections(
@@ -41,20 +34,23 @@ export async function getRecentCollections(
       description: true,
       isFavorite: true,
       defaultType: { select: ITEM_TYPE_SELECT },
-      items: { select: { item: { select: { itemType: { select: ITEM_TYPE_SELECT } } } } },
+      _count: { select: { items: true } },
     },
   });
+  const typesByCollection = await getCollectionTypes(
+    userId,
+    collections.map((collection) => collection.id),
+  );
 
   return collections.map((collection) => {
-    const types = rankTypesByUsage(collection.items.map(({ item }) => item.itemType));
+    const types = typesByCollection.get(collection.id) ?? [];
     return {
       id: collection.id,
       name: collection.name,
       description: collection.description ?? "",
       isFavorite: collection.isFavorite,
-      itemCount: collection.items.length,
-      // Empty collections fall back to their default type.
-      dominantType: types[0] ?? collection.defaultType,
+      itemCount: collection._count.items,
+      dominantType: getDominantType(types, collection.defaultType),
       types,
     };
   });
@@ -65,34 +61,31 @@ export async function getSidebarCollections(
   userId: string,
   recentLimit = SIDEBAR_RECENT_COLLECTIONS_LIMIT,
 ): Promise<SidebarCollections> {
-  const select = {
-    id: true,
-    name: true,
-    defaultType: { select: ITEM_TYPE_SELECT },
-    items: { select: { item: { select: { itemType: { select: ITEM_TYPE_SELECT } } } } },
-  } as const;
-
   const [favorites, recent] = await Promise.all([
     prisma.collection.findMany({
       where: { userId, isFavorite: true },
       orderBy: { updatedAt: "desc" },
-      select,
+      select: SIDEBAR_COLLECTION_SELECT,
     }),
     prisma.collection.findMany({
       where: { userId, isFavorite: false },
       orderBy: { updatedAt: "desc" },
       take: recentLimit,
-      select,
+      select: SIDEBAR_COLLECTION_SELECT,
     }),
   ]);
+  const typesByCollection = await getCollectionTypes(
+    userId,
+    [...favorites, ...recent].map((collection) => collection.id),
+  );
 
   const toSidebarCollection = (collection: (typeof favorites)[number]): SidebarCollection => {
-    const [dominantType] = rankTypesByUsage(collection.items.map(({ item }) => item.itemType));
+    const types = typesByCollection.get(collection.id) ?? [];
     return {
       id: collection.id,
       name: collection.name,
-      itemCount: collection.items.length,
-      color: (dominantType ?? collection.defaultType)?.color ?? null,
+      itemCount: collection._count.items,
+      color: getDominantType(types, collection.defaultType)?.color ?? null,
     };
   };
 

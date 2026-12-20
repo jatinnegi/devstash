@@ -7,10 +7,15 @@ import { PrismaNeon } from "@prisma/adapter-neon";
 
 import { PrismaClient } from "../src/generated/prisma/client";
 
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
-  throw new Error("DATABASE_URL is not set (check your .env file)");
+function getConnectionString(): string {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error("DATABASE_URL is not set (check your .env file)");
+  }
+  return url;
 }
+
+const connectionString = getConnectionString();
 
 const prisma = new PrismaClient({
   adapter: new PrismaNeon({ connectionString }),
@@ -22,19 +27,20 @@ async function checkConnection() {
   const [{ version }] = await prisma.$queryRaw<{ version: string }[]>`
     SELECT version()
   `;
-  const host = new URL(connectionString as string).hostname;
+  const host = new URL(connectionString).hostname;
   console.log(`✔ Connected to ${host}`);
   console.log(`  ${version.split(",")[0]}`);
 }
 
 async function printRowCounts() {
-  const counts = {
-    User: await prisma.user.count(),
-    ItemType: await prisma.itemType.count(),
-    Item: await prisma.item.count(),
-    Collection: await prisma.collection.count(),
-    Tag: await prisma.tag.count(),
-  };
+  const [User, ItemType, Item, Collection, Tag] = await Promise.all([
+    prisma.user.count(),
+    prisma.itemType.count(),
+    prisma.item.count(),
+    prisma.collection.count(),
+    prisma.tag.count(),
+  ]);
+  const counts = { User, ItemType, Item, Collection, Tag };
   console.log("\nRow counts:");
   console.table(counts);
 }
