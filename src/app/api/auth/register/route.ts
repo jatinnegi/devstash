@@ -3,12 +3,16 @@ import { NextResponse } from "next/server";
 
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { sendEmailVerification } from "@/lib/email-verification";
 import { registerSchema } from "@/lib/validations/auth";
 
 const BCRYPT_ROUNDS = 12;
 
 type RegisterResponse =
-  | { success: true; data: { id: string; name: string | null; email: string | null } }
+  | {
+      success: true;
+      data: { id: string; name: string | null; email: string | null; emailSent: boolean };
+    }
   | { success: false; error: string };
 
 function errorResponse(error: string, status: number) {
@@ -51,8 +55,17 @@ export async function POST(request: Request) {
       select: { id: true, name: true, email: true },
     });
 
+    // The account is kept if the email fails: the user can request a new link from sign-in.
+    let emailSent = true;
+    try {
+      await sendEmailVerification(email);
+    } catch (error) {
+      emailSent = false;
+      console.error("Sending the verification email failed", error);
+    }
+
     return NextResponse.json<RegisterResponse>(
-      { success: true, data: user },
+      { success: true, data: { ...user, emailSent } },
       { status: 201 },
     );
   } catch (error) {

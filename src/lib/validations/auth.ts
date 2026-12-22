@@ -39,3 +39,11 @@ export const registerSchema = z
   });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+// Verification tokens are 32 random bytes, base64url-encoded (43 characters).
+export const verifyEmailTokenSchema = z
+  .string()
+  .length(43)
+  .regex(/^[A-Za-z0-9_-]+$/);
+
+export const resendVerificationSchema = z.object({ email });

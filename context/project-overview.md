@@ -107,7 +107,8 @@ devstash/
 │   │   │   └── profile/page.tsx             # Profile, theme, billing, export
 │   │   ├── api/
 │   │   │   ├── auth/[...nextauth]/route.ts
-│   │   │   ├── auth/register/route.ts       # Email/password registration
+│   │   │   ├── auth/register/route.ts       # Email/password registration (sends verification email)
+│   │   │   ├── auth/verify-email/route.ts   # Email verification link target
 │   │   │   ├── upload/route.ts              # R2 presigned URLs
 │   │   │   ├── ai/[action]/route.ts         # tag | summary | explain | optimize
 │   │   │   ├── export/route.ts              # JSON / ZIP export
@@ -136,6 +137,8 @@ devstash/
 │   │   │   ├── collections.ts
 │   │   │   ├── search.ts
 │   │   │   └── user.ts           # getCurrentUserId()
+│   │   ├── email.ts              # Resend client + transactional emails
+│   │   ├── email-verification.ts # Verification tokens (hashed, 24h) + verify
 │   │   ├── r2.ts                 # R2 S3 client + presign helpers
 │   │   ├── openai.ts             # OpenAI client + prompt helpers
 │   │   ├── stripe.ts             # Stripe client
@@ -199,6 +202,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 
 - Email/password (hashed with bcryptjs, 12 rounds) and GitHub OAuth via Auth.js v5 + Prisma adapter, JWT sessions.
 - Registration via `POST /api/auth/register`; sign-in via the Credentials provider (placeholder in `auth.config.ts`, real bcrypt check in `auth.ts`).
+- Email/password users must verify their email (link sent with Resend, valid 24 hours) before credentials sign-in works; GitHub users are not affected.
 
 ### 5.5 Other features
 
@@ -593,6 +597,9 @@ DATABASE_URL=
 AUTH_SECRET=
 AUTH_GITHUB_ID=
 AUTH_GITHUB_SECRET=
+APP_URL=
+RESEND_API_KEY=
+EMAIL_FROM=
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
 R2_SECRET_ACCESS_KEY=

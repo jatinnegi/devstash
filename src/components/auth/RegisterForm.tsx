@@ -1,10 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { toast } from "sonner";
 import * as z from "zod";
 
+import { CheckEmailNotice } from "@/components/auth/CheckEmailNotice";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { FormField } from "@/components/auth/FormField";
 import { Button } from "@/components/ui/button";
@@ -14,16 +13,22 @@ type FieldErrors = Partial<Record<keyof RegisterInput, string[]>>;
 
 interface RegisterResponse {
   success: boolean;
+  data?: { emailSent: boolean };
   error?: string;
+}
+
+interface Registered {
+  email: string;
+  emailSent: boolean;
 }
 
 const EMAIL_TAKEN_STATUS = 409;
 
 export function RegisterForm() {
-  const router = useRouter();
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [registered, setRegistered] = useState<Registered | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -45,13 +50,12 @@ export function RegisterForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed.data),
       });
+      const body = (await response.json().catch(() => null)) as RegisterResponse | null;
       if (response.ok) {
-        toast.success("Account created", { description: "Sign in to continue." });
-        router.push("/sign-in");
+        setRegistered({ email: parsed.data.email, emailSent: body?.data?.emailSent ?? true });
         return;
       }
 
-      const body = (await response.json().catch(() => null)) as RegisterResponse | null;
       const message = body?.error ?? "Something went wrong. Please try again.";
       if (response.status === EMAIL_TAKEN_STATUS) {
         setFieldErrors({ email: [message] });
@@ -62,6 +66,10 @@ export function RegisterForm() {
       setError("Could not reach the server. Check your connection and try again.");
     }
     setPending(false);
+  }
+
+  if (registered) {
+    return <CheckEmailNotice email={registered.email} emailSent={registered.emailSent} />;
   }
 
   return (
