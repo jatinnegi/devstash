@@ -4,6 +4,7 @@ import { CollectionCard } from "@/components/dashboard/CollectionCard";
 import { DashboardSection } from "@/components/dashboard/DashboardSection";
 import { ItemCard } from "@/components/dashboard/ItemCard";
 import { StatsCards } from "@/components/dashboard/StatsCards";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { getCollectionStats, getRecentCollections } from "@/lib/db/collections";
 import { getItemStats, getPinnedItems, getRecentItems } from "@/lib/db/items";
 import { getCurrentUserId } from "@/lib/db/user";
@@ -30,11 +31,15 @@ export default async function DashboardPage() {
       <StatsCards stats={stats} />
 
       <DashboardSection title="Recent collections" viewAllHref="/collections">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {recentCollections.map((collection) => (
-            <CollectionCard key={collection.id} collection={collection} />
-          ))}
-        </div>
+        {recentCollections.length > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {recentCollections.map((collection) => (
+              <CollectionCard key={collection.id} collection={collection} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState message="No collections yet." />
+        )}
       </DashboardSection>
 
       {pinnedItems.length > 0 && (
@@ -48,11 +53,15 @@ export default async function DashboardPage() {
       )}
 
       <DashboardSection title="Recent items" icon={Clock}>
-        <div className="flex flex-col gap-3">
-          {recentItems.map((item) => (
-            <ItemCard key={item.id} item={item} />
-          ))}
-        </div>
+        {recentItems.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            {recentItems.map((item) => (
+              <ItemCard key={item.id} item={item} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState message="No items yet." />
+        )}
       </DashboardSection>
     </div>
   );
