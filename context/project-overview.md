@@ -107,6 +107,7 @@ devstash/
 │   │   │   └── settings/page.tsx            # Profile, theme, billing, export
 │   │   ├── api/
 │   │   │   ├── auth/[...nextauth]/route.ts
+│   │   │   ├── auth/register/route.ts       # Email/password registration
 │   │   │   ├── upload/route.ts              # R2 presigned URLs
 │   │   │   ├── ai/[action]/route.ts         # tag | summary | explain | optimize
 │   │   │   ├── export/route.ts              # JSON / ZIP export
@@ -139,6 +140,7 @@ devstash/
 │   │   ├── plan.ts               # Plan limits + ENFORCE_PLAN_LIMITS gate
 │   │   ├── item-types.ts         # System type constants (name, slug, icon, color)
 │   │   ├── validations/          # Zod schemas
+│   │   │   └── auth.ts           # Sign-in + registration schemas
 │   │   └── utils.ts              # cn() and small helpers
 │   ├── hooks/                    # Client hooks
 │   ├── types/                    # Shared TS types
@@ -193,7 +195,8 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 
 ### 5.4 Authentication
 
-- Email/password (hashed with bcrypt or argon2) and GitHub OAuth via Auth.js v5 + Prisma adapter.
+- Email/password (hashed with bcryptjs, 12 rounds) and GitHub OAuth via Auth.js v5 + Prisma adapter, JWT sessions.
+- Registration via `POST /api/auth/register`; sign-in via the Credentials provider (placeholder in `auth.config.ts`, real bcrypt check in `auth.ts`).
 
 ### 5.5 Other features
 

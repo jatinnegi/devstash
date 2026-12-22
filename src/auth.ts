@@ -1,10 +1,50 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
+import bcrypt from "bcryptjs";
 import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
 
-import authConfig from "@/auth.config";
+import authConfig, { CREDENTIALS_FIELDS } from "@/auth.config";
 import { prisma } from "@/lib/db";
+import { signInSchema } from "@/lib/validations/auth";
+
+const credentialsProvider = Credentials({
+  credentials: CREDENTIALS_FIELDS,
+  async authorize(credentials) {
+    const parsed = signInSchema.safeParse(credentials);
+    if (!parsed.success) {
+      return null;
+    }
+
+    const { email, password } = parsed.data;
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true, name: true, email: true, image: true, password: true },
+    });
+
+    // OAuth-only users have no password.
+    if (!user?.password) {
+      return null;
+    }
+
+    const isValid = await bcrypt.compare(password, user.password);
+    if (!isValid) {
+      return null;
+    }
+
+    return { id: user.id, name: user.name, email: user.email, image: user.image };
+  },
+});
+
+// Swap the edge placeholder from `auth.config.ts` for the database-backed provider.
+const providers = authConfig.providers.map((provider) =>
+  typeof provider !== "function" && provider.id === "credentials"
+    ? credentialsProvider
+    : provider,
+);
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  ...authConfig,
+  providers,
   adapter: PrismaAdapter(prisma),
   session: { strategy: "jwt" },
   callbacks: {
@@ -15,5 +55,4 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return session;
     },
   },
-  ...authConfig,
 });
