@@ -1,0 +1,108 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
+import * as z from "zod";
+
+import { FormAlert } from "@/components/auth/FormAlert";
+import { FormField } from "@/components/auth/FormField";
+import { Button } from "@/components/ui/button";
+import { registerSchema, type RegisterInput } from "@/lib/validations/auth";
+
+type FieldErrors = Partial<Record<keyof RegisterInput, string[]>>;
+
+interface RegisterResponse {
+  success: boolean;
+  error?: string;
+}
+
+const EMAIL_TAKEN_STATUS = 409;
+
+export function RegisterForm() {
+  const router = useRouter();
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+
+    const parsed = registerSchema.safeParse(
+      Object.fromEntries(new FormData(event.currentTarget)),
+    );
+    if (!parsed.success) {
+      setFieldErrors(z.flattenError(parsed.error).fieldErrors);
+      return;
+    }
+    setFieldErrors({});
+    setPending(true);
+
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.data),
+      });
+      if (response.ok) {
+        toast.success("Account created", { description: "Sign in to continue." });
+        router.push("/sign-in");
+        return;
+      }
+
+      const body = (await response.json().catch(() => null)) as RegisterResponse | null;
+      const message = body?.error ?? "Something went wrong. Please try again.";
+      if (response.status === EMAIL_TAKEN_STATUS) {
+        setFieldErrors({ email: [message] });
+      } else {
+        setError(message);
+      }
+    } catch {
+      setError("Could not reach the server. Check your connection and try again.");
+    }
+    setPending(false);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="grid gap-4">
+      {error && <FormAlert message={error} />}
+      <FormField
+        name="name"
+        label="Name"
+        autoComplete="name"
+        placeholder="Ada Lovelace"
+        errors={fieldErrors.name}
+        required
+      />
+      <FormField
+        name="email"
+        label="Email"
+        type="email"
+        autoComplete="email"
+        placeholder="you@example.com"
+        errors={fieldErrors.email}
+        required
+      />
+      <FormField
+        name="password"
+        label="Password"
+        type="password"
+        autoComplete="new-password"
+        errors={fieldErrors.password}
+        required
+      />
+      <FormField
+        name="confirmPassword"
+        label="Confirm password"
+        type="password"
+        autoComplete="new-password"
+        errors={fieldErrors.confirmPassword}
+        required
+      />
+      <Button type="submit" className="w-full" disabled={pending}>
+        {pending ? "Creating account…" : "Create account"}
+      </Button>
+    </form>
+  );
+}

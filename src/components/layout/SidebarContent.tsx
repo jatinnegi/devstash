@@ -1,11 +1,11 @@
 "use client";
 
-import { Layers } from "lucide-react";
 import Link from "next/link";
 
 import { SidebarCollections } from "@/components/layout/SidebarCollections";
 import { SidebarTypeLinks } from "@/components/layout/SidebarTypeLinks";
 import { SidebarUserMenu } from "@/components/layout/SidebarUserMenu";
+import { AppLogo } from "@/components/shared/AppLogo";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import type { SidebarData } from "@/types/sidebar";
@@ -27,12 +27,7 @@ export function SidebarContent({ data, collapsed = false, onNavigate }: SidebarC
           collapsed && "justify-center px-0",
         )}
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-indigo-500 to-violet-500 text-white">
-          <Layers className="size-4" />
-        </span>
-        {!collapsed && (
-          <span className="text-lg font-semibold tracking-tight">DevStash</span>
-        )}
+        <AppLogo showName={!collapsed} />
       </Link>
 
       <nav
