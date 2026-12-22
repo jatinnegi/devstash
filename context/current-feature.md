@@ -1,10 +1,26 @@
-# Current Feature
+# Current Feature: Dashboard Items With Authenticated User
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- `getCurrentUserId()` in `src/lib/db/user.ts` returns the signed-in user's ID from the Auth.js session (`auth()` → `session.user.id`) instead of the seeded demo user `demo@devstash.io`
+- `/dashboard` stats (items, collections, favorite items, favorite collections), recent collections, pinned items and recent items show the authenticated user's data
+- Sidebar item type counts and favorite/recent collections show the authenticated user's data
+- Signed-in demo user (`demo@devstash.io`) still sees the seeded demo data; a new user (e.g. a freshly registered one) sees empty states / zero counts without errors
+- No session (should not happen behind the proxy) is handled safely: redirect to `/sign-in` rather than throwing or falling back to demo data
+- Every Prisma query on user data stays scoped by the session `userId`
+
 ## Notes
+
+- Spec: `context/features/dashboard-items-with-authenticated-user-spec.md`; references the overview and Auth Phase 1–3 specs.
+- Current callers of `getCurrentUserId()`: `src/app/(app)/dashboard/page.tsx` and `src/components/layout/AppSidebar.tsx` (which also calls `auth()` for the user menu).
+- Keep it wrapped in React `cache()` so one request resolves the session once; `auth()` reads cookies, so it is already request-time (the explicit `connection()` call may no longer be needed under `cacheComponents`, verify with `npm run build`).
+- Remove the `DEMO_USER_EMAIL` lookup and its "Run `npx prisma db seed`" error.
+- Check empty states for a user with no items or collections (pinned section is already hidden when empty; check recent collections/items and sidebar).
+- Test users on the development branch: `demo@devstash.io` (seeded data), `test@test.com`, `phase3@test.com`, `toast*@test.com` (empty), plus a GitHub account.
 
 ## History
 

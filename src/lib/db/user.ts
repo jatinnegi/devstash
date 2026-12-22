@@ -1,26 +1,23 @@
 import "server-only";
 
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 
-import { prisma } from "@/lib/db";
+import { auth } from "@/auth";
 
-// Seeded by prisma/seed.ts. Stands in for the session user until Auth.js is set up.
-const DEMO_USER_EMAIL = "demo@devstash.io";
-
+// Resolves the signed-in user once per request.
 export const getCurrentUserId = cache(async (): Promise<string> => {
-  // The current user is per-request data (Auth.js will read cookies here), so
-  // opt out of prerendering instead of hitting the database at build time.
+  // Auth.js touches `crypto` before it reads the session cookie, which trips the
+  // `cacheComponents` prerender check, so opt into request time first.
   await connection();
 
-  const user = await prisma.user.findUnique({
-    where: { email: DEMO_USER_EMAIL },
-    select: { id: true },
-  });
-  if (!user) {
-    throw new Error(
-      `Demo user ${DEMO_USER_EMAIL} not found. Run \`npx prisma db seed\`.`,
-    );
+  const session = await auth();
+  const userId = session?.user?.id;
+
+  // The proxy already guards app routes; this covers anything it misses.
+  if (!userId) {
+    redirect("/sign-in");
   }
-  return user.id;
+  return userId;
 });
