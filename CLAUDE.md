@@ -19,3 +19,17 @@ Read the following to get the full context of the project:
 - `npm run lint` — ESLint (flat config in `eslint.config.mjs`, extends `eslint-config-next` core-web-vitals + typescript)
 
 There is no test framework set up yet.
+
+## Neon Database (MCP)
+
+When using the Neon MCP server, always target:
+
+- **Project:** `devstash` (project ID `floral-firefly-11153990`)
+- **Branch:** `development` (branch ID `br-late-mountain-bds4l0w0`)
+
+Rules:
+
+- Always pass `project_id` and `branch_id` explicitly on every Neon MCP call. Never omit `branch_id`: when it's left out, Neon uses the default branch, which is **production**.
+- **Never touch the `production` branch** (`br-morning-pond-bduizs4s`) unless I name production in that request. That means no reads, no writes, no schema changes and no branch operations. Permission given once only covers that one request.
+- On the development branch, read-only queries are fine. Ask before running SQL that writes, deletes or changes the schema.
+- All schema changes still go through Prisma migrations (see the Database Rules in `context/project-overview.md`). Never change the schema directly through the MCP.
