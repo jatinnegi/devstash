@@ -22,8 +22,8 @@ export interface SidebarCollections {
 }
 
 export interface SidebarUser {
-  name: string;
-  email: string;
+  name: string | null;
+  email: string | null;
   image: string | null;
 }
 

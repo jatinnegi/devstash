@@ -1,10 +1,25 @@
-# Current Feature
+# Current Feature: Auth Phase 3: Sign In, Register & Sign Out UI
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Custom `/sign-in` page replaces the default NextAuth sign-in page: email and password fields, "Sign in with GitHub" button, link to register, form validation and error display
+- Custom `/register` page: name, email, password and confirm password fields, validation (email format, passwords match), submits to `POST /api/auth/register`, redirects to `/sign-in` on success with an "Account created" toast (Sonner)
+- Bottom of the sidebar shows the signed-in user's avatar and name instead of the mock user
+- Reusable avatar component: GitHub `image` when present, otherwise initials from the name (e.g. "Jatin Negi" → "JN")
+- Clicking the avatar opens a menu (opening upward) with two items: "Profile" (user icon) linking to `/profile`, and "Sign out" (log-out icon) that signs out and redirects
+- The sidebar's existing settings link and icon are replaced by the profile entry; `/profile` itself is not built in this feature
+
 ## Notes
+
+- Spec: `context/features/auth-phase-3-spec.md`
+- Reuse `signInSchema` / `registerSchema` from `src/lib/validations/auth.ts` for client-side validation
+- Point Auth.js `pages.signIn` at `/sign-in` so the proxy redirect and sign-in errors land on the custom page
+- Sidebar user currently comes from `src/lib/mock-data.ts`; switch it to the session user
+- Decided: registration lives at `/register` (not `/sign-up`); there is no settings page, `/profile` replaces `/settings` (overview updated for both)
 
 ## History
 

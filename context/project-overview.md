@@ -95,7 +95,7 @@ devstash/
 │   │   │   └── pricing/page.tsx
 │   │   ├── (auth)/
 │   │   │   ├── sign-in/page.tsx
-│   │   │   └── sign-up/page.tsx
+│   │   │   └── register/page.tsx
 │   │   ├── (app)/                # Authenticated app shell
 │   │   │   ├── layout.tsx        # Sidebar + main + item drawer
 │   │   │   ├── dashboard/page.tsx
@@ -104,7 +104,7 @@ devstash/
 │   │   │   ├── collections/[id]/page.tsx
 │   │   │   ├── favorites/page.tsx
 │   │   │   ├── search/page.tsx
-│   │   │   └── settings/page.tsx            # Profile, theme, billing, export
+│   │   │   └── profile/page.tsx             # Profile, theme, billing, export
 │   │   ├── api/
 │   │   │   ├── auth/[...nextauth]/route.ts
 │   │   │   ├── auth/register/route.ts       # Email/password registration
@@ -115,18 +115,20 @@ devstash/
 │   │   ├── globals.css           # Tailwind v4 + theme tokens
 │   │   └── layout.tsx            # Root layout, theme provider, toaster
 │   ├── actions/                  # Server Actions (mutations)
+│   │   ├── auth.ts               # Sign in (credentials, GitHub) + sign out
 │   │   ├── items.ts
 │   │   ├── collections.ts
 │   │   └── tags.ts
 │   ├── components/
 │   │   ├── ui/                   # shadcn/ui primitives (generated)
+│   │   ├── auth/                 # SignInForm, RegisterForm, GitHubSignInButton
 │   │   ├── layout/               # Sidebar, MobileSidebar, Header, ThemeToggle
 │   │   ├── dashboard/            # StatsCards, CollectionCard, ItemCard, DashboardSection
 │   │   ├── items/                # ItemCard, ItemDrawer, ItemForm, ItemList
 │   │   ├── collections/          # CollectionCard, CollectionGrid, CollectionPicker
 │   │   ├── editor/               # MarkdownEditor, CodeBlock (Shiki)
 │   │   ├── search/               # SearchBar, SearchResults
-│   │   └── shared/               # EmptyState, Skeletons, TypeIcon, UpgradeGate
+│   │   └── shared/               # AppLogo, UserAvatar, EmptyState, Skeletons, TypeIcon, UpgradeGate
 │   ├── lib/
 │   │   ├── db.ts                 # Prisma client singleton
 │   │   ├── db/                   # Read queries (server-only), always scoped by userId
@@ -204,7 +206,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 - Import code from a file into a snippet
 - File/image upload (Pro)
 - Export as JSON / ZIP (Pro)
-- Light and dark mode, defaulting to the system preference; manual choice (system / light / dark) in settings later
+- Light and dark mode, defaulting to the system preference; manual choice (system / light / dark) on the profile page later
 
 ### 5.6 AI features (Pro only, `gpt-5-nano`)
 
@@ -484,13 +486,13 @@ export const SYSTEM_ITEM_TYPES = [
 | ----------------------------------- | ------------------------------------- |
 | `/`                                 | Landing page                          |
 | `/pricing`                          | Plans                                 |
-| `/sign-in`, `/sign-up`              | Auth                                  |
+| `/sign-in`, `/register`             | Auth                                  |
 | `/dashboard`                        | Collection grid + pinned/recent items |
 | `/items/[type]`                     | Items of one type (`[type]` = slug)   |
 | `/collections`, `/collections/[id]` | Collections list / detail             |
 | `/favorites`                        | Favorited items and collections       |
 | `/search?q=`                        | Search results                        |
-| `/settings`                         | Profile, theme, billing, export       |
+| `/profile`                          | Profile, theme, billing, export       |
 | `?item=<id>`                        | Opens the item drawer on any app page |
 
 ---

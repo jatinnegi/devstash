@@ -1,0 +1,37 @@
+import { useId, type ComponentProps } from "react";
+
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+interface FormFieldProps extends ComponentProps<typeof Input> {
+  name: string;
+  label: string;
+  errors?: string[];
+}
+
+// Labelled input with its validation message, wired up for screen readers.
+export function FormField({ name, label, errors, ...inputProps }: FormFieldProps) {
+  // Unique ids: Next.js keeps previously visited routes mounted (hidden), so plain
+  // `name`-based ids would collide between the sign-in and register forms.
+  const id = useId();
+  const errorId = `${id}-error`;
+  const error = errors?.[0];
+
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        name={name}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        {...inputProps}
+      />
+      {error && (
+        <p id={errorId} className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

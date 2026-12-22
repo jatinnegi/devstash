@@ -10,6 +10,7 @@ export const CREDENTIALS_FIELDS = {
 // Edge-compatible config shared by `auth.ts` and `proxy.ts`: no adapter or database access here.
 // The Credentials provider is a placeholder; `auth.ts` replaces it with the real password check.
 export default {
+  pages: { signIn: "/sign-in" },
   providers: [
     GitHub,
     Credentials({
