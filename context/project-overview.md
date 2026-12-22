@@ -133,7 +133,6 @@ devstash/
 │   │   │   ├── collections.ts
 │   │   │   ├── search.ts
 │   │   │   └── user.ts           # getCurrentUserId()
-│   │   ├── auth.ts               # Auth.js config (providers, adapter, callbacks)
 │   │   ├── r2.ts                 # R2 S3 client + presign helpers
 │   │   ├── openai.ts             # OpenAI client + prompt helpers
 │   │   ├── stripe.ts             # Stripe client
@@ -144,6 +143,8 @@ devstash/
 │   ├── hooks/                    # Client hooks
 │   ├── types/                    # Shared TS types
 │   ├── generated/prisma/         # Prisma client output (gitignored)
+│   ├── auth.config.ts            # Edge-compatible Auth.js config (providers only)
+│   ├── auth.ts                   # Full Auth.js instance (Prisma adapter, JWT sessions, callbacks)
 │   └── proxy.ts                  # Next.js 16 request proxy (auth route protection)
 ├── .env.example
 ├── components.json               # shadcn/ui config
