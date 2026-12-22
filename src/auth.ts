@@ -1,11 +1,15 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 
-import authConfig, { CREDENTIALS_FIELDS } from "@/auth.config";
+import authConfig, { CREDENTIALS_FIELDS, EMAIL_NOT_VERIFIED_CODE } from "@/auth.config";
 import { prisma } from "@/lib/db";
 import { signInSchema } from "@/lib/validations/auth";
+
+class EmailNotVerifiedError extends CredentialsSignin {
+  code = EMAIL_NOT_VERIFIED_CODE;
+}
 
 const credentialsProvider = Credentials({
   credentials: CREDENTIALS_FIELDS,
@@ -18,7 +22,7 @@ const credentialsProvider = Credentials({
     const { email, password } = parsed.data;
     const user = await prisma.user.findUnique({
       where: { email },
-      select: { id: true, name: true, email: true, image: true, password: true },
+      select: { id: true, name: true, email: true, image: true, password: true, emailVerified: true },
     });
 
     // OAuth-only users have no password.
@@ -29,6 +33,11 @@ const credentialsProvider = Credentials({
     const isValid = await bcrypt.compare(password, user.password);
     if (!isValid) {
       return null;
+    }
+
+    // Checked after the password so the error doesn't reveal which emails are registered.
+    if (!user.emailVerified) {
+      throw new EmailNotVerifiedError();
     }
 
     return { id: user.id, name: user.name, email: user.email, image: user.image };

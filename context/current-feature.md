@@ -1,10 +1,29 @@
-# Current Feature
+# Current Feature: Email Verification on Register
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Registering with email/password sends a verification email via Resend with a link the user clicks to verify their address
+- Clicking a valid link sets `User.emailVerified` and deletes the token, then sends the user to `/sign-in` with a "Email verified" message
+- Expired, already-used or invalid links show a clear error with a way to request a new email
+- Credentials sign-in is blocked for unverified users, with a message telling them to check their email and an option to resend the link
+- After registering, the user sees a "Check your email" message instead of the "Account created" redirect alone
+- GitHub OAuth users are unaffected (no verification needed)
+- `RESEND_API_KEY` (and the sender address / app URL if needed) added to `.env.example`; no secrets logged
+
 ## Notes
+
+- Use the existing `VerificationToken` model (`identifier` + `token` + `expires`, already in the `init` migration), so no schema change should be needed. Store a hashed token, not the raw one; expiry around 24 hours
+- `POST /api/auth/register` (`src/app/api/auth/register/route.ts`) creates the user, then creates the token and sends the email. Decide how to handle a failed send (user is created but can resend)
+- Verification endpoint: a route handler (e.g. `GET /api/auth/verify-email?token=…`) or a page; validate input with Zod
+- Resend client goes in `src/lib/` (e.g. `src/lib/email.ts`, `server-only`); install the `resend` package and check its current docs via Context7
+- Credentials check lives in `authorize` in `src/auth.ts`; the sign-in UI is in the `(auth)` route group with `signInWithCredentials` in `src/actions/auth.ts`
+- Sender: Resend's `onboarding@resend.dev` only delivers to the account owner's address unless a domain is verified. Confirm which sender to use
+- Existing test users on the development branch have `emailVerified = null`; decide whether they need backfilling (ask before writing to the DB). The seeded demo user is already verified
+- Open: rate limiting the resend endpoint (not in scope unless asked)
 
 ## History
 

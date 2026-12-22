@@ -16,6 +16,11 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   OAuthAccountNotLinked:
     "This email is already registered with a different sign-in method.",
   AccessDenied: "Access was denied. Please try again.",
+  // Set by `/api/auth/verify-email`.
+  VerificationLinkExpired:
+    "This verification link has expired. Sign in to get a new one.",
+  VerificationLinkInvalid:
+    "This verification link is invalid or was already used. Sign in to get a new one.",
 };
 const DEFAULT_AUTH_ERROR = "Sign in failed. Please try again.";
 
@@ -27,9 +32,11 @@ async function SignInOptions({ searchParams }: Pick<PageProps<"/sign-in">, "sear
   const params = await searchParams;
   const callbackUrl = firstParam(params.callbackUrl);
   const error = firstParam(params.error);
+  const verified = firstParam(params.verified) === "1";
 
   return (
     <div className="grid gap-4">
+      {verified && <FormAlert variant="info" message="Email verified. You can now sign in." />}
       {error && <FormAlert message={AUTH_ERROR_MESSAGES[error] ?? DEFAULT_AUTH_ERROR} />}
       <GitHubSignInButton callbackUrl={callbackUrl} />
       <div className="flex items-center gap-3 text-xs text-muted-foreground">

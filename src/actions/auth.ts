@@ -1,10 +1,13 @@
 "use server";
 
-import { AuthError } from "next-auth";
+import { AuthError, CredentialsSignin } from "next-auth";
 import * as z from "zod";
 
 import { signIn, signOut } from "@/auth";
-import { signInSchema } from "@/lib/validations/auth";
+import { EMAIL_NOT_VERIFIED_CODE } from "@/auth.config";
+import { prisma } from "@/lib/db";
+import { sendEmailVerification } from "@/lib/email-verification";
+import { resendVerificationSchema, signInSchema } from "@/lib/validations/auth";
 
 const DEFAULT_REDIRECT = "/dashboard";
 
@@ -12,7 +15,13 @@ export interface SignInState {
   error?: string;
   fieldErrors?: { email?: string[]; password?: string[] };
   email?: string;
+  /** Password was correct but the email isn't verified yet. */
+  unverified?: boolean;
 }
+
+export type ResendVerificationResult =
+  | { success: true; data: { alreadyVerified: boolean } }
+  | { success: false; error: string };
 
 // Only allow same-site paths, so `callbackUrl` can't send users to another origin.
 function getSafeRedirect(value: FormDataEntryValue | null): string {
@@ -41,6 +50,13 @@ export async function signInWithCredentials(
       redirectTo: getSafeRedirect(formData.get("callbackUrl")),
     });
   } catch (error) {
+    if (error instanceof CredentialsSignin && error.code === EMAIL_NOT_VERIFIED_CODE) {
+      return {
+        error: "Verify your email before signing in. Check your inbox for the link.",
+        email: parsed.data.email,
+        unverified: true,
+      };
+    }
     if (error instanceof AuthError) {
       return {
         error:
@@ -54,6 +70,35 @@ export async function signInWithCredentials(
     throw error;
   }
   return {};
+}
+
+// Reports an already-verified email so the user isn't told to wait for an email that won't come.
+// That reveals the email is registered, which `POST /api/auth/register` already does with a 409.
+// Unknown and OAuth-only emails get the same result as a sent email.
+export async function resendVerificationEmail(
+  email: string,
+): Promise<ResendVerificationResult> {
+  const parsed = resendVerificationSchema.safeParse({ email });
+  if (!parsed.success) {
+    return { success: false, error: "Enter a valid email address" };
+  }
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { email: parsed.data.email },
+      select: { password: true, emailVerified: true },
+    });
+    if (user?.password && user.emailVerified) {
+      return { success: true, data: { alreadyVerified: true } };
+    }
+    if (user?.password) {
+      await sendEmailVerification(parsed.data.email);
+    }
+    return { success: true, data: { alreadyVerified: false } };
+  } catch (error) {
+    console.error("Resending the verification email failed", error);
+    return { success: false, error: "Could not send the email. Please try again." };
+  }
 }
 
 export async function signInWithGitHub(formData: FormData) {

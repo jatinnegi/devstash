@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { signInWithCredentials } from "@/actions/auth";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { FormField } from "@/components/auth/FormField";
+import { ResendVerificationButton } from "@/components/auth/ResendVerificationButton";
 import { Button } from "@/components/ui/button";
 
 interface SignInFormProps {
@@ -20,6 +21,9 @@ export function SignInForm({ callbackUrl }: SignInFormProps) {
   return (
     <form action={formAction} noValidate className="grid gap-4">
       {state?.error && <FormAlert message={state.error} />}
+      {state?.unverified && state.email && (
+        <ResendVerificationButton email={state.email} />
+      )}
       {callbackUrl && (
         <input type="hidden" name="callbackUrl" value={callbackUrl} />
       )}
