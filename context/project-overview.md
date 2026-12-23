@@ -202,7 +202,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 
 - Email/password (hashed with bcryptjs, 12 rounds) and GitHub OAuth via Auth.js v5 + Prisma adapter, JWT sessions.
 - Registration via `POST /api/auth/register`; sign-in via the Credentials provider (placeholder in `auth.config.ts`, real bcrypt check in `auth.ts`).
-- Email/password users must verify their email (link sent with Resend, valid 24 hours) before credentials sign-in works; GitHub users are not affected.
+- Email/password users must verify their email (link sent with Resend, valid 24 hours) before credentials sign-in works; GitHub users are not affected. Gated by `EMAIL_VERIFICATION_ENABLED` (`"true"` in production); when off (the default, for development) no email is sent and new accounts are marked verified at registration.
 
 ### 5.5 Other features
 
@@ -600,6 +600,7 @@ AUTH_GITHUB_SECRET=
 APP_URL=
 RESEND_API_KEY=
 EMAIL_FROM=
+EMAIL_VERIFICATION_ENABLED=false
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
 R2_SECRET_ACCESS_KEY=

@@ -1,10 +1,26 @@
-# Current Feature
+# Current Feature: Email Verification Toggle
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- One env flag, `EMAIL_VERIFICATION_ENABLED` (string `"true"` turns it on), read in one place (e.g. `src/lib/email-verification.ts`, like `ENFORCE_PLAN_LIMITS` in `src/lib/plan.ts`)
+- Flag off (default, for development): registration works with any email and sends no email; email/password users can sign in right away
+- Flag off: `authorize` in `src/auth.ts` skips the `emailVerified` check
+- Flag off: `POST /api/auth/register` skips `sendEmailVerification`, and the register form redirects to `/sign-in` with the "Account created" toast instead of showing `CheckEmailNotice`
+- Flag off: `resendVerificationEmail` sends nothing
+- Flag on (production): current behavior unchanged (verification email, sign-in blocked until verified, resend button)
+- `.env.example` and the overview (§5.4, §12 env vars) document the flag
+
 ## Notes
+
+- Reason: no domain is linked to Resend yet, so `onboarding@resend.dev` only delivers to the Resend account owner; this blocks registering other addresses in development.
+- Default is off so local dev needs no setting; production must set `EMAIL_VERIFICATION_ENABLED=true`.
+- `/api/auth/verify-email` keeps working when the flag is off, so links already sent stay valid.
+- With the flag off, registration sets `emailVerified` to now, so turning the flag on later doesn't lock those users out.
+- No migration needed.
 
 ## History
 

@@ -1,6 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import * as z from "zod";
 
 import { CheckEmailNotice } from "@/components/auth/CheckEmailNotice";
@@ -13,7 +15,7 @@ type FieldErrors = Partial<Record<keyof RegisterInput, string[]>>;
 
 interface RegisterResponse {
   success: boolean;
-  data?: { emailSent: boolean };
+  data?: { verificationRequired: boolean; emailSent: boolean };
   error?: string;
 }
 
@@ -25,6 +27,7 @@ interface Registered {
 const EMAIL_TAKEN_STATUS = 409;
 
 export function RegisterForm() {
+  const router = useRouter();
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -51,6 +54,11 @@ export function RegisterForm() {
         body: JSON.stringify(parsed.data),
       });
       const body = (await response.json().catch(() => null)) as RegisterResponse | null;
+      if (response.ok && body?.data?.verificationRequired === false) {
+        toast.success("Account created", { description: "Sign in to continue." });
+        router.push("/sign-in");
+        return;
+      }
       if (response.ok) {
         setRegistered({ email: parsed.data.email, emailSent: body?.data?.emailSent ?? true });
         return;
