@@ -6,7 +6,7 @@ import * as z from "zod";
 import { signIn, signOut } from "@/auth";
 import { EMAIL_NOT_VERIFIED_CODE } from "@/auth.config";
 import { prisma } from "@/lib/db";
-import { sendEmailVerification } from "@/lib/email-verification";
+import { EMAIL_VERIFICATION_ENABLED, sendEmailVerification } from "@/lib/email-verification";
 import { resendVerificationSchema, signInSchema } from "@/lib/validations/auth";
 
 const DEFAULT_REDIRECT = "/dashboard";
@@ -81,6 +81,9 @@ export async function resendVerificationEmail(
   const parsed = resendVerificationSchema.safeParse({ email });
   if (!parsed.success) {
     return { success: false, error: "Enter a valid email address" };
+  }
+  if (!EMAIL_VERIFICATION_ENABLED) {
+    return { success: false, error: "Email verification is turned off." };
   }
 
   try {

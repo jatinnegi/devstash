@@ -5,6 +5,7 @@ import Credentials from "next-auth/providers/credentials";
 
 import authConfig, { CREDENTIALS_FIELDS, EMAIL_NOT_VERIFIED_CODE } from "@/auth.config";
 import { prisma } from "@/lib/db";
+import { EMAIL_VERIFICATION_ENABLED } from "@/lib/email-verification";
 import { signInSchema } from "@/lib/validations/auth";
 
 class EmailNotVerifiedError extends CredentialsSignin {
@@ -36,7 +37,7 @@ const credentialsProvider = Credentials({
     }
 
     // Checked after the password so the error doesn't reveal which emails are registered.
-    if (!user.emailVerified) {
+    if (EMAIL_VERIFICATION_ENABLED && !user.emailVerified) {
       throw new EmailNotVerifiedError();
     }
 

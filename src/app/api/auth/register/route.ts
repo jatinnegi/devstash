@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { sendEmailVerification } from "@/lib/email-verification";
+import { EMAIL_VERIFICATION_ENABLED, sendEmailVerification } from "@/lib/email-verification";
 import { registerSchema } from "@/lib/validations/auth";
 
 const BCRYPT_ROUNDS = 12;
@@ -11,9 +11,26 @@ const BCRYPT_ROUNDS = 12;
 type RegisterResponse =
   | {
       success: true;
-      data: { id: string; name: string | null; email: string | null; emailSent: boolean };
+      data: {
+        id: string;
+        name: string | null;
+        email: string | null;
+        verificationRequired: boolean;
+        emailSent: boolean;
+      };
     }
   | { success: false; error: string };
+
+// The account is kept if the email fails: the user can request a new link from sign-in.
+async function trySendVerification(email: string) {
+  try {
+    await sendEmailVerification(email);
+    return true;
+  } catch (error) {
+    console.error("Sending the verification email failed", error);
+    return false;
+  }
+}
 
 function errorResponse(error: string, status: number) {
   return NextResponse.json<RegisterResponse>({ success: false, error }, { status });
@@ -50,22 +67,22 @@ export async function POST(request: Request) {
       return errorResponse(userExistsError, 409);
     }
 
+    // With verification off the account counts as verified, so turning it on later doesn't lock it out.
     const user = await prisma.user.create({
-      data: { name, email, password: await bcrypt.hash(password, BCRYPT_ROUNDS) },
+      data: {
+        name,
+        email,
+        password: await bcrypt.hash(password, BCRYPT_ROUNDS),
+        emailVerified: EMAIL_VERIFICATION_ENABLED ? null : new Date(),
+      },
       select: { id: true, name: true, email: true },
     });
 
-    // The account is kept if the email fails: the user can request a new link from sign-in.
-    let emailSent = true;
-    try {
-      await sendEmailVerification(email);
-    } catch (error) {
-      emailSent = false;
-      console.error("Sending the verification email failed", error);
-    }
+    const verificationRequired = EMAIL_VERIFICATION_ENABLED;
+    const emailSent = verificationRequired && (await trySendVerification(email));
 
     return NextResponse.json<RegisterResponse>(
-      { success: true, data: { ...user, emailSent } },
+      { success: true, data: { ...user, verificationRequired, emailSent } },
       { status: 201 },
     );
   } catch (error) {

@@ -5,6 +5,12 @@ import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { sendVerificationEmail } from "@/lib/email";
 
+/**
+ * Off by default, so development works without a sender domain verified in Resend.
+ * Set `EMAIL_VERIFICATION_ENABLED=true` in production.
+ */
+export const EMAIL_VERIFICATION_ENABLED = process.env.EMAIL_VERIFICATION_ENABLED === "true";
+
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 const DEV_APP_URL = "http://localhost:3000";
 
