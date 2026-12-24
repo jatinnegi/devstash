@@ -1,10 +1,20 @@
-# Current Feature
+# Current Feature: GitHub Account Linking Fix + Auth Page Redirect
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- A GitHub sign-in during an open session no longer links that GitHub account to the signed-in user (finding 3 in `docs/audit-results/AUTH_SECURITY_REVIEW.md`)
+- GitHub sign-up for new users and sign-in for already linked users keep working
+- Every `(auth)` page (`/sign-in`, `/register`, `/forgot-password`, `/reset-password`) redirects to `/dashboard` when there is an active session
+
 ## Notes
+
+- Linking is blocked in the adapter's `linkAccount`: only a user without a password or a linked account (one Auth.js has just created) can get one
+- The redirect checks that the session's user still exists, so a deleted user can still reach `/sign-in`
+- The check is not in `src/proxy.ts`: the proxy has no database access, so it would loop with `/sign-in` once revoked sessions are rejected (`fix/session-user-check`)
 
 ## History
 

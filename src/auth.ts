@@ -1,6 +1,7 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
 import NextAuth, { CredentialsSignin } from "next-auth";
+import type { Adapter } from "next-auth/adapters";
 import Credentials from "next-auth/providers/credentials";
 
 import authConfig, { CREDENTIALS_FIELDS, EMAIL_NOT_VERIFIED_CODE } from "@/auth.config";
@@ -52,10 +53,28 @@ const providers = authConfig.providers.map((provider) =>
     : provider,
 );
 
+const prismaAdapter = PrismaAdapter(prisma);
+
+const adapter: Adapter = {
+  ...prismaAdapter,
+  // Auth.js links a new OAuth account to whoever is signed in, which would give its owner
+  // permanent access. Only allow a user this sign-in just created: no password, no accounts.
+  async linkAccount(account) {
+    const user = await prisma.user.findUnique({
+      where: { id: account.userId },
+      select: { password: true, _count: { select: { accounts: true } } },
+    });
+    if (!user || user.password || user._count.accounts > 0) {
+      throw new Error("Linking an OAuth account to an existing user is not allowed");
+    }
+    await prismaAdapter.linkAccount?.(account);
+  },
+};
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   providers,
-  adapter: PrismaAdapter(prisma),
+  adapter,
   session: { strategy: "jwt" },
   callbacks: {
     session({ session, token }) {
