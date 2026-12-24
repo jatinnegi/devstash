@@ -1,10 +1,30 @@
-# Current Feature
+# Current Feature: Password Visibility Toggle
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Every password input gets an icon button inside the field (right side) that toggles between `type="password"` and `type="text"`
+- Hidden by default; the icon shows the action: `Eye` ("Show password") while hidden, `EyeOff` ("Hide password") while visible (lucide-react)
+- Applies to all 5 password inputs: sign-in password, register password + confirm password, reset password new + confirm password
+- Each field toggles on its own (showing one doesn't reveal the other)
+- Every password field goes back to hidden after a successful submit (sign-in, register, reset password)
+- Accessible: `aria-label` updates with the state, `aria-pressed` reflects it, `aria-controls` points to the input, visible focus ring
+- Clicking the toggle keeps focus and the cursor in the input and doesn't submit the form (`type="button"`)
+- Works in light and dark mode with theme tokens (muted foreground, hover to foreground)
+- `npm run build` and `npm run lint` pass
+
 ## Notes
+
+- All password inputs go through `src/components/auth/FormField.tsx` (used by `SignInForm`, `RegisterForm`, `ResetPasswordForm`). Plan: a new client `PasswordInput` component (`src/components/auth/PasswordInput.tsx`) wrapping shadcn `Input` with a relative wrapper, right padding (`pr-9`) and an absolutely positioned ghost icon button; `FormField` renders it when `type="password"`, so the forms barely change
+- `PasswordInput` needs `useState`, so it must be a client component
+- Reset after submit matters because Next.js keeps visited routes mounted (hidden), so a revealed password would still be visible when the user comes back to the page. Each form already knows when a submit succeeds (`useActionState` result, register `fetch` response); pass a reset signal down (e.g. a `key` that changes on success, or a `revealed`-reset prop) rather than adding global state
+- Keep the existing `id`, `aria-invalid` and `aria-describedby` wiring on the input itself, and the `after` slot ("Forgot password?") below the field
+- Hide the browser's native reveal button (Edge `::-ms-reveal`) so there aren't two icons
+- Keyboard access: keep the toggle focusable (more accessible); Tab order on sign-in becomes Email → Password → toggle → Forgot password? Switch to `tabIndex={-1}` only if that order feels wrong in the browser
+- No new dependencies (lucide-react already installed)
 
 ## History
 
