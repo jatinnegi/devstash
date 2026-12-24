@@ -1,4 +1,4 @@
-import { useId, type ComponentProps } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,10 +7,12 @@ interface FormFieldProps extends ComponentProps<typeof Input> {
   name: string;
   label: string;
   errors?: string[];
+  /** Shown after the input (and its error), e.g. a "Forgot password?" link. */
+  after?: ReactNode;
 }
 
 // Labelled input with its validation message, wired up for screen readers.
-export function FormField({ name, label, errors, ...inputProps }: FormFieldProps) {
+export function FormField({ name, label, errors, after, ...inputProps }: FormFieldProps) {
   // Unique ids: Next.js keeps previously visited routes mounted (hidden), so plain
   // `name`-based ids would collide between the sign-in and register forms.
   const id = useId();
@@ -32,6 +34,7 @@ export function FormField({ name, label, errors, ...inputProps }: FormFieldProps
           {error}
         </p>
       )}
+      {after}
     </div>
   );
 }

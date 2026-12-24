@@ -1,7 +1,6 @@
 import "server-only";
 
-import { createHash, randomBytes } from "node:crypto";
-
+import { createLinkToken, getAppUrl, hashToken, PASSWORD_RESET_PREFIX } from "@/lib/auth-tokens";
 import { prisma } from "@/lib/db";
 import { sendVerificationEmail } from "@/lib/email";
 
@@ -12,30 +11,12 @@ import { sendVerificationEmail } from "@/lib/email";
 export const EMAIL_VERIFICATION_ENABLED = process.env.EMAIL_VERIFICATION_ENABLED === "true";
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
-const DEV_APP_URL = "http://localhost:3000";
 
 export type VerifyEmailResult = "verified" | "expired" | "invalid";
 
-// Only the hash is stored, so a leaked database row can't be used as a link.
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-// Links use a configured URL, never the request's Host header, which a client controls.
-function getAppUrl() {
-  const appUrl = process.env.APP_URL;
-  if (appUrl) {
-    return appUrl.replace(/\/$/, "");
-  }
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("APP_URL is not set");
-  }
-  return DEV_APP_URL;
-}
-
 /** Replaces any earlier link for this email with a new one and emails it. */
 export async function sendEmailVerification(email: string) {
-  const token = randomBytes(32).toString("base64url");
+  const token = createLinkToken();
 
   await prisma.$transaction([
     prisma.verificationToken.deleteMany({ where: { identifier: email } }),
@@ -56,7 +37,8 @@ export async function sendEmailVerification(email: string) {
 /** Marks the email as verified and deletes the token. Each link works once. */
 export async function verifyEmailToken(token: string): Promise<VerifyEmailResult> {
   const record = await prisma.verificationToken.findFirst({
-    where: { token: hashToken(token) },
+    // Password reset tokens live in the same table; they must not verify an email.
+    where: { token: hashToken(token), NOT: { identifier: { startsWith: PASSWORD_RESET_PREFIX } } },
   });
   if (!record) {
     return "invalid";
