@@ -26,6 +26,8 @@ model User {
   image         String?
   password      String? // hashed; null for OAuth-only users
 
+  sessionVersion Int @default(0) // incremented to end all existing sessions
+
   isPro                Boolean @default(false)
   stripeCustomerId     String? @unique
   stripeSubscriptionId String? @unique

@@ -2,7 +2,6 @@
 
 import { KeyRound } from "lucide-react";
 import { useState, useTransition, type FormEvent } from "react";
-import { toast } from "sonner";
 import * as z from "zod";
 
 import { changePassword } from "@/actions/profile";
@@ -48,14 +47,12 @@ export function ChangePasswordDialog() {
     }
 
     startTransition(async () => {
+      // Redirects to `/sign-in` on success, so a result means it failed.
       const result = await changePassword(parsed.data);
-      if (result.success) {
-        toast.success("Password updated");
-        handleOpenChange(false);
-        return;
+      if (result) {
+        setFieldErrors(result.fieldErrors ?? {});
+        setError(result.fieldErrors ? null : result.error);
       }
-      setFieldErrors(result.fieldErrors ?? {});
-      setError(result.fieldErrors ? null : result.error);
     });
   }
 
@@ -68,7 +65,10 @@ export function ChangePasswordDialog() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Change password</DialogTitle>
-          <DialogDescription>Enter your current password and choose a new one.</DialogDescription>
+          <DialogDescription>
+            Enter your current password and choose a new one. You&apos;ll be signed out on all
+            devices.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} noValidate className="grid gap-4">
           {error && <FormAlert message={error} />}

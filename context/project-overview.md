@@ -210,6 +210,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 - Registration via `POST /api/auth/register`; sign-in via the Credentials provider (placeholder in `auth.config.ts`, real bcrypt check in `auth.ts`).
 - Email/password users must verify their email (link sent with Resend, valid 24 hours) before credentials sign-in works; GitHub users are not affected. Gated by `EMAIL_VERIFICATION_ENABLED` (`"true"` in production); when off (the default, for development) no email is sent and new accounts are marked verified at registration.
 - Forgot password: `/forgot-password` emails a reset link (valid 1 hour, one use) to email/password accounts, with the same message for unknown or OAuth-only emails; `/reset-password` sets the new password and marks the email verified. Reset tokens share `VerificationToken` with a `password-reset:` identifier prefix.
+- Changing or resetting the password ends all of the user's sessions: it increments `User.sessionVersion`, which the `jwt` callback in `src/auth.ts` compares with the version stored in the session token. Sessions of deleted users are rejected too.
 
 ### 5.5 Other features
 
@@ -259,6 +260,8 @@ model User {
   emailVerified DateTime?
   image         String?
   password      String?   // hashed; null for OAuth-only users
+
+  sessionVersion Int @default(0) // incremented to end all existing sessions
 
   isPro                Boolean @default(false)
   stripeCustomerId     String? @unique
