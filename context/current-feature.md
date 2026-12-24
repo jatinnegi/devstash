@@ -1,10 +1,28 @@
-# Current Feature
+# Current Feature: Profile Page
 
 ## Status
 
+Not Started
+
 ## Goals
 
+- `/profile` page in the `(app)` route group, protected (signed-out visitors redirected to `/sign-in`)
+- User info: email, name, avatar (GitHub image if available, otherwise initials from name/email), account creation date
+- Usage stats: total items, total collections, and a count per item type (snippets, prompts, commands, notes, files, images, links)
+- Change password, shown only for email/password users (not GitHub OAuth-only accounts)
+- Delete account behind a confirmation dialog
+- Follows existing patterns: reads in `src/lib/db/*` scoped by the session `userId`, mutations as Server Actions in `src/actions/*` with Zod and `{ success, data | error }` results, Sonner toasts, loading skeleton
+
 ## Notes
+
+- Spec: `context/features/profile-spec.md`
+- The sidebar user menu already links to `/profile`.
+- `src/proxy.ts` only matches `/dashboard/:path*`; add `/profile` (`getCurrentUserId()` also redirects when there is no session).
+- Reuse `UserAvatar` (`src/components/shared/UserAvatar.tsx`) and the item type order/colors/icons from `src/lib/item-types.ts` (`getItemTypesWithCounts` may cover the breakdown).
+- "Email user" = the `User` row has a `password`; GitHub-only users have none.
+- Password schemas (`newPassword`, `passwordsMatch`) and bcrypt 12 rounds already exist; change password should require the current password.
+- Delete account: user relations cascade in the schema; afterwards sign out and redirect. Existing JWT sessions on other devices survive deletion (known open issue, planned `fix/session-user-check`).
+- Neon adapter transactions are slow here; use explicit `maxWait`/`timeout` if a transaction is needed.
 
 ## History
 

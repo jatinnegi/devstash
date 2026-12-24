@@ -119,6 +119,7 @@ devstash/
 │   │   └── layout.tsx            # Root layout, theme provider, toaster
 │   ├── actions/                  # Server Actions (mutations)
 │   │   ├── auth.ts               # Sign in (credentials, GitHub), sign out, password reset
+│   │   ├── profile.ts            # Change password, delete account
 │   │   ├── items.ts
 │   │   ├── collections.ts
 │   │   └── tags.ts
@@ -131,6 +132,7 @@ devstash/
 │   │   ├── collections/          # CollectionCard, CollectionGrid, CollectionPicker
 │   │   ├── editor/               # MarkdownEditor, CodeBlock (Shiki)
 │   │   ├── search/               # SearchBar, SearchResults
+│   │   ├── profile/              # ProfileInfo, UsageStats, ChangePasswordDialog, DeleteAccountDialog
 │   │   └── shared/               # AppLogo, UserAvatar, EmptyState, Skeletons, TypeIcon, UpgradeGate
 │   ├── lib/
 │   │   ├── db.ts                 # Prisma client singleton

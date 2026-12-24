@@ -66,3 +66,13 @@ export const newPasswordSchema = z
 export const resetPasswordSchema = z
   .object({ token: linkToken, password: newPassword, confirmPassword: z.string() })
   .refine(passwordsMatch.check, passwordsMatch.params);
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, { error: "Current password is required" }),
+    password: newPassword,
+    confirmPassword: z.string(),
+  })
+  .refine(passwordsMatch.check, passwordsMatch.params);
+
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
