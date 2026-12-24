@@ -24,6 +24,20 @@ export const getCurrentUserId = cache(async (): Promise<string> => {
   return userId;
 });
 
+// True when signed in as a user that still exists; a session can outlive a deleted account.
+export async function hasActiveSession(): Promise<boolean> {
+  // Same reason as in `getCurrentUserId`.
+  await connection();
+
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) {
+    return false;
+  }
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+  return user !== null;
+}
+
 // Account details for the profile page; null if the user was deleted since signing in.
 export async function getProfileUser(userId: string): Promise<ProfileUser | null> {
   const user = await prisma.user.findUnique({
