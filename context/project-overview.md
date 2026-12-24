@@ -35,6 +35,7 @@
 | Auth         | Auth.js / NextAuth v5                       | Credentials (email/password) + GitHub OAuth          |
 | File storage | Cloudflare R2 (S3-compatible)               | Presigned uploads                                    |
 | AI           | OpenAI `gpt-5-nano`                         | Pro only                                             |
+| Email        | Resend                                      | Verification and password reset emails               |
 | Payments     | Stripe subscriptions                        | Webhooks update `User.isPro`                         |
 | Styling      | Tailwind CSS v4 + shadcn/ui                 | CSS-first config (`@theme`), no `tailwind.config.js` |
 | Icons        | lucide-react                                |                                                      |
@@ -87,6 +88,7 @@ devstash/
 ├── prisma.config.ts              # Prisma 7 config (datasource URL, seed, paths)
 ├── public/                       # Static assets
 ├── scripts/
+│   ├── delete-users.ts           # `npm run db:delete-users` delete all users except the demo user (dry run by default)
 │   └── test-db.ts                # `npm run db:test` read-only DB check
 ├── src/
 │   ├── app/
@@ -116,7 +118,7 @@ devstash/
 │   │   │   ├── export/route.ts              # JSON / ZIP export
 │   │   │   └── webhooks/stripe/route.ts
 │   │   ├── globals.css           # Tailwind v4 + theme tokens
-│   │   └── layout.tsx            # Root layout, theme provider, toaster
+│   │   └── layout.tsx            # Root layout, toaster
 │   ├── actions/                  # Server Actions (mutations)
 │   │   ├── auth.ts               # Sign in (credentials, GitHub), sign out, password reset
 │   │   ├── profile.ts            # Change password, delete account
@@ -126,7 +128,7 @@ devstash/
 │   ├── components/
 │   │   ├── ui/                   # shadcn/ui primitives (generated)
 │   │   ├── auth/                 # SignInForm, RegisterForm, GitHubSignInButton
-│   │   ├── layout/               # Sidebar, MobileSidebar, Header, ThemeToggle
+│   │   ├── layout/               # AppSidebar, Sidebar, TopBar, ThemeToggle
 │   │   ├── dashboard/            # StatsCards, CollectionCard, ItemCard, DashboardSection
 │   │   ├── items/                # ItemCard, ItemDrawer, ItemForm, ItemList
 │   │   ├── collections/          # CollectionCard, CollectionGrid, CollectionPicker
@@ -139,6 +141,7 @@ devstash/
 │   │   ├── db/                   # Read queries (server-only), always scoped by userId
 │   │   │   ├── items.ts
 │   │   │   ├── collections.ts
+│   │   │   ├── collection-types.ts  # Item types per collection, dominant type
 │   │   │   ├── search.ts
 │   │   │   └── user.ts           # getCurrentUserId()
 │   │   ├── email.ts              # Resend client + transactional emails
@@ -197,7 +200,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 
 - Hold items of any type. Items can be in **many** collections (join table `ItemCollection`).
 - Users can add/remove an item to/from multiple collections and see which collections an item belongs to.
-- Collection card background color = the type it contains most of; empty collections use `defaultTypeId`.
+- Collection card left border color = the type it contains most of; empty collections use `defaultTypeId`.
 
 ### 5.3 Search
 
@@ -297,6 +300,7 @@ model Account {
   updatedAt DateTime @updatedAt
 
   @@id([provider, providerAccountId])
+  @@index([userId])
 }
 
 model Session {
@@ -308,6 +312,8 @@ model Session {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
 model VerificationToken {
@@ -374,6 +380,7 @@ model Item {
   @@index([userId, itemTypeId])
   @@index([userId, isPinned])
   @@index([userId, lastUsedAt])
+  @@index([itemTypeId])
 }
 
 model Collection {
@@ -394,6 +401,7 @@ model Collection {
   updatedAt DateTime @updatedAt
 
   @@index([userId])
+  @@index([defaultTypeId])
 }
 
 model ItemCollection {
@@ -557,7 +565,7 @@ All limit checks happen **server-side** through `src/lib/plan.ts`.
 ```
 ┌──────────────┬───────────────────────────────────────┬──────────┐
 │ Sidebar      │ Main                                  │ Drawer   │
-│ (collapsible)│ Collection cards (bg = dominant type) │ (item    │
+│ (collapsible)│ Collection cards (border = main type) │ (item    │
 │ • Types      │ Item cards (border = type color)      │  view /  │
 │ • Latest     │                                       │  create) │
 │   collections│                                       │          │
@@ -605,6 +613,7 @@ npx prisma db seed                                 # seed system types
 ```bash
 # .env.example
 DATABASE_URL=
+DIRECT_URL=
 AUTH_SECRET=
 AUTH_GITHUB_ID=
 AUTH_GITHUB_SECRET=
