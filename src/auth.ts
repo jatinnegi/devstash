@@ -77,6 +77,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter,
   session: { strategy: "jwt" },
   callbacks: {
+    // JWT sessions can't be revoked on their own, so each read checks the version saved at
+    // sign-in. Returning null rejects the session. Not based on `iat`: renewal refreshes it.
+    async jwt({ token, user }) {
+      if (!token.sub) {
+        return null;
+      }
+      const current = await prisma.user.findUnique({
+        where: { id: token.sub },
+        select: { sessionVersion: true },
+      });
+      if (!current) {
+        return null;
+      }
+      // `user` is only set at sign-in.
+      if (user) {
+        return { ...token, sessionVersion: current.sessionVersion };
+      }
+      return token.sessionVersion === current.sessionVersion ? token : null;
+    },
     session({ session, token }) {
       if (token.sub) {
         session.user.id = token.sub;

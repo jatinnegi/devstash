@@ -1,10 +1,30 @@
-# Current Feature
+# Current Feature: End Sessions on Password Change or Reset
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Resetting or changing a password ends every existing session for that user, on all devices
+- Sessions of deleted users are rejected
+- After changing the password, the user lands on `/sign-in?reset=1` with the "Password updated" message and signs in again
+- Sign-in with email/password and GitHub keeps working, and sessions stay valid when the password hasn't changed
+- No redirect loop between `/sign-in` and `/dashboard` for a revoked session
+
 ## Notes
+
+- Fixes finding 2 (Medium) in `docs/audit-results/AUTH_SECURITY_REVIEW.md`. Branch: `fix/session-user-check`
+- **Cause:** sessions are JWTs that are never compared with the database, and the password actions only write the new hash
+- **Schema:** add `sessionVersion Int @default(0)` to `User` with `npx prisma migrate dev --name add_user_session_version` (development branch only); update the schema in `project-overview.md` §6
+- **`src/auth.ts`:** add a `jwt` callback that stores `sessionVersion` in the token at sign-in, and otherwise returns `null` when the user is gone or the version differs. Don't compare against `iat`: Auth.js refreshes it when it renews the token
+- **`src/lib/password-reset.ts`:** increment `sessionVersion` in the same update that writes the new password
+- **`src/actions/profile.ts`:** increment it in `changePassword`, then call `signOut` outside the try/catch because it throws a redirect. The action then only returns on failure, so update its return type and `ChangePasswordDialog`
+- **`src/lib/db/user.ts`:** `hasActiveSession()` may no longer need its own user lookup, since `auth()` will already reject deleted users
+- **`src/proxy.ts`:** stays unchanged. It has no database access, so it can let a revoked token through; `getCurrentUserId()` then redirects
+- **To check:** how `auth()` behaves when the version query fails (Neon connection errors have occurred on the dev server). A brief database error should not sign users out permanently
+- **Trade-offs:** one small query per `auth()` call, and everyone is signed out once on deploy. The production migration must run before the new code goes live
+- **Out of scope:** rate limiting (finding 1), account enumeration (finding 4), re-authentication before account deletion (finding 5)
 
 ## History
 

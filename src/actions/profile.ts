@@ -15,13 +15,19 @@ const TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 20_000 };
 
 type ChangePasswordFieldErrors = Partial<Record<keyof ChangePasswordInput, string[]>>;
 
-export type ChangePasswordResult =
-  | { success: true; data: null }
-  | { success: false; error: string; fieldErrors?: ChangePasswordFieldErrors };
+export type ChangePasswordResult = {
+  success: false;
+  error: string;
+  fieldErrors?: ChangePasswordFieldErrors;
+};
 
 export type DeleteAccountResult = { success: false; error: string };
 
-export async function changePassword(input: ChangePasswordInput): Promise<ChangePasswordResult> {
+// Ends every session of the user, including this one, then redirects to sign in with the
+// new password. Only returns on failure.
+export async function changePassword(
+  input: ChangePasswordInput,
+): Promise<ChangePasswordResult | undefined> {
   const parsed = changePasswordSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -52,12 +58,17 @@ export async function changePassword(input: ChangePasswordInput): Promise<Change
     }
 
     const hashedPassword = await bcrypt.hash(parsed.data.password, BCRYPT_ROUNDS);
-    await prisma.user.update({ where: { id: userId }, data: { password: hashedPassword } });
-    return { success: true, data: null };
+    await prisma.user.update({
+      where: { id: userId },
+      data: { password: hashedPassword, sessionVersion: { increment: 1 } },
+    });
   } catch (error) {
     console.error("Changing the password failed", error);
     return { success: false, error: "Could not update the password. Please try again." };
   }
+
+  // Throws a Next.js redirect, so it must stay outside the try/catch.
+  await signOut({ redirectTo: "/sign-in?reset=1" });
 }
 
 // Deletes the user with all their content (cascades in the schema) and any pending

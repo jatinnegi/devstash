@@ -60,7 +60,7 @@ export async function getResetTokenStatus(token: string): Promise<ResetTokenStat
 
 /**
  * Sets the new password and deletes the token, so each link works once. The user proved
- * access to the inbox, so an unverified email is marked verified too.
+ * access to the inbox, so an unverified email is marked verified too. Ends all sessions.
  */
 export async function resetPasswordWithToken(
   token: string,
@@ -82,7 +82,7 @@ export async function resetPasswordWithToken(
     // `password: { not: null }` keeps OAuth-only accounts out, even if a token somehow exists.
     prisma.user.updateMany({
       where: { email, password: { not: null } },
-      data: { password: hashedPassword },
+      data: { password: hashedPassword, sessionVersion: { increment: 1 } },
     }),
     prisma.user.updateMany({
       where: { email, password: { not: null }, emailVerified: null },
