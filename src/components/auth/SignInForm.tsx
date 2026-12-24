@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 
 import { signInWithCredentials } from "@/actions/auth";
@@ -42,6 +43,14 @@ export function SignInForm({ callbackUrl }: SignInFormProps) {
         label="Password"
         type="password"
         autoComplete="current-password"
+        after={
+          <Link
+            href="/forgot-password"
+            className="justify-self-end text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Forgot password?
+          </Link>
+        }
         errors={state?.fieldErrors?.password}
         required
       />

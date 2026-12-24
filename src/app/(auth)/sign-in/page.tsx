@@ -33,10 +33,14 @@ async function SignInOptions({ searchParams }: Pick<PageProps<"/sign-in">, "sear
   const callbackUrl = firstParam(params.callbackUrl);
   const error = firstParam(params.error);
   const verified = firstParam(params.verified) === "1";
+  const passwordReset = firstParam(params.reset) === "1";
 
   return (
     <div className="grid gap-4">
       {verified && <FormAlert variant="info" message="Email verified. You can now sign in." />}
+      {passwordReset && (
+        <FormAlert variant="info" message="Password updated. Sign in with your new password." />
+      )}
       {error && <FormAlert message={AUTH_ERROR_MESSAGES[error] ?? DEFAULT_AUTH_ERROR} />}
       <GitHubSignInButton callbackUrl={callbackUrl} />
       <div className="flex items-center gap-3 text-xs text-muted-foreground">

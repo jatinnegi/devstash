@@ -1,10 +1,29 @@
-# Current Feature
+# Current Feature: Forgot Password
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- "Forgot password?" link on the `/sign-in` form (next to the password field) leading to a new `/forgot-password` page
+- `/forgot-password` page: email field; on submit, sends a password reset email and always shows the same "If an account exists, we've sent a link" message (no account enumeration)
+- Reset tokens stored in the existing `VerificationToken` model: SHA-256 hash of a random 32-byte base64url token, short expiry (1 hour), any earlier reset token for that email replaced, each link works once
+- Reset email sent with Resend (`sendPasswordResetEmail` in `src/lib/email.ts`, HTML + text), link built from `APP_URL` like the verification link
+- `/reset-password?token=...` page: new password + confirm password (same 8–72 char rules as registration), Zod-validated on the client and the server
+- On a valid token: password hashed with bcryptjs (12 rounds), saved, token deleted, redirect to `/sign-in` with a "Password updated" message; expired or invalid tokens show a clear error with a link to request a new one
+- Only email/password accounts can reset; OAuth-only users (no password) get no email, but see the same generic message
+- `npm run build` passes; flow verified in the browser
+
 ## Notes
+
+- **No migration:** reuse `VerificationToken` (`identifier`, `token`, `expires`). Email verification uses the plain email as `identifier`, so reset tokens need a namespaced identifier (e.g. `password-reset:<email>`) so the two flows don't delete or consume each other's tokens. `verifyEmailToken` in `src/lib/email-verification.ts` currently looks up by token hash only, so it should be limited to verification identifiers (and the reset lookup to the reset prefix).
+- Reuse the token helpers from `src/lib/email-verification.ts` (`hashToken`, `getAppUrl`); extract them to a shared module rather than duplicating, e.g. a new `src/lib/password-reset.ts` next to it.
+- Mutations as Server Actions in `src/actions/auth.ts` (`requestPasswordReset`, `resetPassword`) returning `{ success, data } | { success, error }`; schemas in `src/lib/validations/auth.ts` (reuse the existing email and password rules).
+- Pages go in the `(auth)` route group; reuse `AppLogo`, `FormField`, `FormAlert` and Sonner toasts.
+- Should the reset also mark the email as verified (the user proved access to the inbox)? Proposal: yes, set `emailVerified` if it's null.
+- Sending works without a Resend domain only to the account owner or `delivered@resend.dev` test addresses; reset emails are sent regardless of `EMAIL_VERIFICATION_ENABLED`.
+- Out of scope: rate limiting (still open for register/resend too), invalidating existing JWT sessions after a reset, a change-password form on `/profile`.
 
 ## History
 

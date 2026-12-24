@@ -1,13 +1,21 @@
 "use server";
 
 import { AuthError, CredentialsSignin } from "next-auth";
+import { redirect } from "next/navigation";
+import { after } from "next/server";
 import * as z from "zod";
 
 import { signIn, signOut } from "@/auth";
 import { EMAIL_NOT_VERIFIED_CODE } from "@/auth.config";
 import { prisma } from "@/lib/db";
 import { EMAIL_VERIFICATION_ENABLED, sendEmailVerification } from "@/lib/email-verification";
-import { resendVerificationSchema, signInSchema } from "@/lib/validations/auth";
+import { resetPasswordWithToken, sendPasswordReset } from "@/lib/password-reset";
+import {
+  forgotPasswordSchema,
+  resendVerificationSchema,
+  resetPasswordSchema,
+  signInSchema,
+} from "@/lib/validations/auth";
 
 const DEFAULT_REDIRECT = "/dashboard";
 
@@ -17,6 +25,20 @@ export interface SignInState {
   email?: string;
   /** Password was correct but the email isn't verified yet. */
   unverified?: boolean;
+}
+
+export interface ForgotPasswordState {
+  fieldErrors?: { email?: string[] };
+  email?: string;
+  /** The request went through; shown the same whether or not the account exists. */
+  sent?: boolean;
+}
+
+export interface ResetPasswordState {
+  error?: string;
+  fieldErrors?: { password?: string[]; confirmPassword?: string[] };
+  /** The link is expired or invalid, so the form can't be used again. */
+  linkError?: "expired" | "invalid";
 }
 
 export type ResendVerificationResult =
@@ -102,6 +124,59 @@ export async function resendVerificationEmail(
     console.error("Resending the verification email failed", error);
     return { success: false, error: "Could not send the email. Please try again." };
   }
+}
+
+// The lookup and email run after the response, so every valid email gets the same result
+// in the same time; timing or a failed send can't reveal which accounts exist.
+export async function requestPasswordReset(
+  _prevState: ForgotPasswordState | undefined,
+  formData: FormData,
+): Promise<ForgotPasswordState> {
+  const email = formData.get("email");
+  const parsed = forgotPasswordSchema.safeParse({ email });
+  if (!parsed.success) {
+    return {
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+      email: typeof email === "string" ? email : undefined,
+    };
+  }
+
+  const { email: validEmail } = parsed.data;
+  after(async () => {
+    try {
+      await sendPasswordReset(validEmail);
+    } catch (error) {
+      console.error("Sending the password reset email failed", error);
+    }
+  });
+  return { sent: true, email: validEmail };
+}
+
+export async function resetPassword(
+  _prevState: ResetPasswordState | undefined,
+  formData: FormData,
+): Promise<ResetPasswordState> {
+  const parsed = resetPasswordSchema.safeParse({
+    token: formData.get("token"),
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+  if (!parsed.success) {
+    const { token, ...fieldErrors } = z.flattenError(parsed.error).fieldErrors;
+    return token ? { linkError: "invalid" } : { fieldErrors };
+  }
+
+  let result;
+  try {
+    result = await resetPasswordWithToken(parsed.data.token, parsed.data.password);
+  } catch (error) {
+    console.error("Resetting the password failed", error);
+    return { error: "Something went wrong. Please try again." };
+  }
+  if (result !== "reset") {
+    return { linkError: result };
+  }
+  redirect("/sign-in?reset=1");
 }
 
 export async function signInWithGitHub(formData: FormData) {

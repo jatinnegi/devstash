@@ -95,7 +95,9 @@ devstash/
 │   │   │   └── pricing/page.tsx
 │   │   ├── (auth)/
 │   │   │   ├── sign-in/page.tsx
-│   │   │   └── register/page.tsx
+│   │   │   ├── register/page.tsx
+│   │   │   ├── forgot-password/page.tsx  # Request a password reset email
+│   │   │   └── reset-password/page.tsx   # Set a new password from the emailed link
 │   │   ├── (app)/                # Authenticated app shell
 │   │   │   ├── layout.tsx        # Sidebar + main + item drawer
 │   │   │   ├── dashboard/page.tsx
@@ -116,7 +118,7 @@ devstash/
 │   │   ├── globals.css           # Tailwind v4 + theme tokens
 │   │   └── layout.tsx            # Root layout, theme provider, toaster
 │   ├── actions/                  # Server Actions (mutations)
-│   │   ├── auth.ts               # Sign in (credentials, GitHub) + sign out
+│   │   ├── auth.ts               # Sign in (credentials, GitHub), sign out, password reset
 │   │   ├── items.ts
 │   │   ├── collections.ts
 │   │   └── tags.ts
@@ -138,7 +140,9 @@ devstash/
 │   │   │   ├── search.ts
 │   │   │   └── user.ts           # getCurrentUserId()
 │   │   ├── email.ts              # Resend client + transactional emails
+│   │   ├── auth-tokens.ts        # Shared link-token helpers (hash, APP_URL, reset prefix)
 │   │   ├── email-verification.ts # Verification tokens (hashed, 24h) + verify
+│   │   ├── password-reset.ts     # Password reset tokens (hashed, 1h) + reset
 │   │   ├── r2.ts                 # R2 S3 client + presign helpers
 │   │   ├── openai.ts             # OpenAI client + prompt helpers
 │   │   ├── stripe.ts             # Stripe client
@@ -203,6 +207,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 - Email/password (hashed with bcryptjs, 12 rounds) and GitHub OAuth via Auth.js v5 + Prisma adapter, JWT sessions.
 - Registration via `POST /api/auth/register`; sign-in via the Credentials provider (placeholder in `auth.config.ts`, real bcrypt check in `auth.ts`).
 - Email/password users must verify their email (link sent with Resend, valid 24 hours) before credentials sign-in works; GitHub users are not affected. Gated by `EMAIL_VERIFICATION_ENABLED` (`"true"` in production); when off (the default, for development) no email is sent and new accounts are marked verified at registration.
+- Forgot password: `/forgot-password` emails a reset link (valid 1 hour, one use) to email/password accounts, with the same message for unknown or OAuth-only emails; `/reset-password` sets the new password and marks the email verified. Reset tokens share `VerificationToken` with a `password-reset:` identifier prefix.
 
 ### 5.5 Other features
 
@@ -491,6 +496,7 @@ export const SYSTEM_ITEM_TYPES = [
 | `/`                                 | Landing page                          |
 | `/pricing`                          | Plans                                 |
 | `/sign-in`, `/register`             | Auth                                  |
+| `/forgot-password`, `/reset-password` | Password reset                      |
 | `/dashboard`                        | Collection grid + pinned/recent items |
 | `/items/[type]`                     | Items of one type (`[type]` = slug)   |
 | `/collections`, `/collections/[id]` | Collections list / detail             |
