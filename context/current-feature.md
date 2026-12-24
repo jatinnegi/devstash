@@ -1,10 +1,30 @@
-# Current Feature
+# Current Feature: Update Outdated Docs
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- `context/project-overview.md` matches the current project:
+  - §2: add Resend to the tech stack
+  - §4: add `scripts/delete-users.ts` and `src/lib/db/collection-types.ts` to the file tree; remove the theme provider from the root layout comment; replace `Header` / `MobileSidebar` with `TopBar` / `Sidebar`
+  - §5.2 and §9: collection cards use a left border in the dominant type color, not a background color
+  - §6: add the four missing indexes (`Account.userId`, `Session.userId`, `Item.itemTypeId`, `Collection.defaultTypeId`)
+  - §12: add `DIRECT_URL` to the env list
+- `.claude/agents/code-scanner.md`: remove the outdated exceptions for missing auth, the demo user in `getCurrentUserId()` and mock data
+- `context/coding-standards.md`: close the CSS code block right after the example and remove the stray fence at the end of the file
+- `CLAUDE.md`: list the `db:seed`, `db:test`, `db:delete-users` and `db:studio` commands
+- `docs/audit-results/AUTH_SECURITY_REVIEW.md`: refresh by re-running the `auth-auditor` agent, since findings 2 and 3 are fixed
+
 ## Notes
+
+- Source: the 2026-12-24 `/cleanup` check (items 3–7).
+- Docs only: no changes to app code, the Prisma schema or env files.
+- `README.md` is out of scope and stays as it is.
+- Keep planned but unbuilt files and features in the overview (for example `ThemeToggle`, `items.ts` actions, Stripe, R2); only correct what contradicts the current code.
+- `docs/` and `.claude/agents/auth-auditor.md` are untracked in git: decide before committing whether to include them.
+- Not included: the missing `EMAIL_FROM` in `.env.production` (cleanup item 1), which still needs a sender address on a domain verified in Resend.
 
 ## History
 

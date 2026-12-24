@@ -17,6 +17,10 @@ Read the following to get the full context of the project:
 - `npm run build` — production build (also runs type checking)
 - `npm run start` — serve the production build
 - `npm run lint` — ESLint (flat config in `eslint.config.mjs`, extends `eslint-config-next` core-web-vitals + typescript)
+- `npm run db:seed` — seed the system item types and demo data (replaces the demo user's items, collections and tags)
+- `npm run db:test` — read-only database check
+- `npm run db:delete-users` — list every user except the demo user; add `-- --confirm` to delete them and their content
+- `npm run db:studio` — open Prisma Studio on port 5555
 
 There is no test framework set up yet.
 
