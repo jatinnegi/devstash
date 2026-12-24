@@ -34,9 +34,11 @@ async function SignInOptions({ searchParams }: Pick<PageProps<"/sign-in">, "sear
   const error = firstParam(params.error);
   const verified = firstParam(params.verified) === "1";
   const passwordReset = firstParam(params.reset) === "1";
+  const accountDeleted = firstParam(params.deleted) === "1";
 
   return (
     <div className="grid gap-4">
+      {accountDeleted && <FormAlert variant="info" message="Your account has been deleted." />}
       {verified && <FormAlert variant="info" message="Email verified. You can now sign in." />}
       {passwordReset && (
         <FormAlert variant="info" message="Password updated. Sign in with your new password." />

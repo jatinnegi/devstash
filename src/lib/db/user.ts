@@ -5,6 +5,8 @@ import { connection } from "next/server";
 import { cache } from "react";
 
 import { auth } from "@/auth";
+import { prisma } from "@/lib/db";
+import type { ProfileUser } from "@/types/profile";
 
 // Resolves the signed-in user once per request.
 export const getCurrentUserId = cache(async (): Promise<string> => {
@@ -21,3 +23,18 @@ export const getCurrentUserId = cache(async (): Promise<string> => {
   }
   return userId;
 });
+
+// Account details for the profile page; null if the user was deleted since signing in.
+export async function getProfileUser(userId: string): Promise<ProfileUser | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { name: true, email: true, image: true, password: true, createdAt: true },
+  });
+  if (!user) {
+    return null;
+  }
+
+  const { password, createdAt, ...rest } = user;
+  // Only email/password accounts have a password; GitHub-only accounts don't.
+  return { ...rest, hasPassword: password !== null, createdAt: createdAt.toISOString() };
+}
