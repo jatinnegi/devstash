@@ -25,6 +25,7 @@ interface Registered {
 }
 
 const EMAIL_TAKEN_STATUS = 409;
+const RATE_LIMITED_STATUS = 429;
 
 export function RegisterForm() {
   const router = useRouter();
@@ -67,6 +68,8 @@ export function RegisterForm() {
       const message = body?.error ?? "Something went wrong. Please try again.";
       if (response.status === EMAIL_TAKEN_STATUS) {
         setFieldErrors({ email: [message] });
+      } else if (response.status === RATE_LIMITED_STATUS) {
+        toast.error(message);
       } else {
         setError(message);
       }

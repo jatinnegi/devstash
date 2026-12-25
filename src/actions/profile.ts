@@ -7,6 +7,7 @@ import { signOut } from "@/auth";
 import { PASSWORD_RESET_PREFIX } from "@/lib/auth-tokens";
 import { prisma } from "@/lib/db";
 import { getCurrentUserId } from "@/lib/db/user";
+import { checkRateLimit, getRateLimitMessage, getRetryAfterSeconds } from "@/lib/rate-limit";
 import { changePasswordSchema, type ChangePasswordInput } from "@/lib/validations/auth";
 
 const BCRYPT_ROUNDS = 12;
@@ -19,6 +20,7 @@ export type ChangePasswordResult = {
   success: false;
   error: string;
   fieldErrors?: ChangePasswordFieldErrors;
+  rateLimited?: boolean;
 };
 
 export type DeleteAccountResult = { success: false; error: string };
@@ -38,6 +40,15 @@ export async function changePassword(
   }
 
   const userId = await getCurrentUserId();
+  const limit = await checkRateLimit("changePassword", { account: userId });
+  if (!limit.success) {
+    return {
+      success: false,
+      error: getRateLimitMessage(getRetryAfterSeconds(limit.reset)),
+      rateLimited: true,
+    };
+  }
+
   try {
     const user = await prisma.user.findUnique({
       where: { id: userId },
