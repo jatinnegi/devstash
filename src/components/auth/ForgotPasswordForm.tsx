@@ -5,10 +5,13 @@ import { useActionState } from "react";
 import { requestPasswordReset } from "@/actions/auth";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { FormField } from "@/components/auth/FormField";
+import { withRateLimitToast } from "@/components/auth/with-rate-limit-toast";
 import { Button } from "@/components/ui/button";
 
+const requestResetAction = withRateLimitToast(requestPasswordReset);
+
 export function ForgotPasswordForm() {
-  const [state, formAction, pending] = useActionState(requestPasswordReset, undefined);
+  const [state, formAction, pending] = useActionState(requestResetAction, undefined);
 
   if (state?.sent) {
     return (

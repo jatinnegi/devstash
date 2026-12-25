@@ -7,21 +7,38 @@ import Credentials from "next-auth/providers/credentials";
 import authConfig, { CREDENTIALS_FIELDS, EMAIL_NOT_VERIFIED_CODE } from "@/auth.config";
 import { prisma } from "@/lib/db";
 import { EMAIL_VERIFICATION_ENABLED } from "@/lib/email-verification";
+import { checkRateLimit, createRateLimitCode, getClientIp } from "@/lib/rate-limit";
 import { signInSchema } from "@/lib/validations/auth";
 
 class EmailNotVerifiedError extends CredentialsSignin {
   code = EMAIL_NOT_VERIFIED_CODE;
 }
 
+class RateLimitedError extends CredentialsSignin {
+  constructor(reset: number) {
+    super();
+    this.code = createRateLimitCode(reset);
+  }
+}
+
 const credentialsProvider = Credentials({
   credentials: CREDENTIALS_FIELDS,
-  async authorize(credentials) {
+  async authorize(credentials, request) {
     const parsed = signInSchema.safeParse(credentials);
     if (!parsed.success) {
       return null;
     }
 
     const { email, password } = parsed.data;
+    // Checked here because the Auth.js endpoint can be called without the sign-in form.
+    const limit = await checkRateLimit("signIn", {
+      ip: getClientIp(request.headers),
+      account: email,
+    });
+    if (!limit.success) {
+      throw new RateLimitedError(limit.reset);
+    }
+
     const user = await prisma.user.findUnique({
       where: { email },
       select: { id: true, name: true, email: true, image: true, password: true, emailVerified: true },

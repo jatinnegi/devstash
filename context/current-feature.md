@@ -1,10 +1,44 @@
-# Current Feature
+# Current Feature: Rate Limiting for Auth
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Add a reusable rate limiting utility in `src/lib/rate-limit.ts` using Upstash Redis and `@upstash/ratelimit` (sliding window), returning `{ success, remaining, reset }`
+- Keep separate limits per IP and per email, and deny the request if either one is reached:
+
+  | Endpoint              | Per IP        | Per account            |
+  | --------------------- | ------------- | ---------------------- |
+  | Sign-in (credentials) | 20 / 15 min * | 5 / 15 min (email)     |
+  | Register              | 3 / 1 hour    | -                      |
+  | Forgot password       | 3 / 1 hour    | 3 / 1 hour (email) *   |
+  | Reset password        | 5 / 15 min    | -                      |
+  | Resend verification   | 10 / 15 min * | 3 / 15 min (email)     |
+  | Change password       | -             | 5 / 15 min (user ID) * |
+
+  \* Proposed value, not in the spec. The other values come from the spec.
+
+- API routes return 429 with `{ error: "Too many attempts. Please try again in X minutes." }` and a `Retry-After` header; Server Actions return the same message in their result
+- Show the rate limit error to the user in a toast
+- Fail open: allow the request if Upstash is unavailable
+- Add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to `.env.example`
+- Update `context/project-overview.md`: Upstash Redis confirmed for rate limiting (§2 tech stack, §13 open decision), `src/lib/rate-limit.ts` in the file tree (§4), rate limits in §5.4, new variables in §12
+
 ## Notes
+
+- Spec: `context/features/rate-limiting-spec.md`. Decided on 2026-12-25, different from the spec: separate IP and email limits instead of a combined key, and `changePassword` is included.
+- Redis is used for rate limiting only, not as a cache
+- The Upstash variables are already in the local `.env`; production needs them too, otherwise rate limiting is off there (fail open)
+- Get the IP from `x-forwarded-for` (Vercel) or the request
+- Upstash free tier per the spec: 10k requests/day
+- Middleware for rate limiting is a possible later cleanup, not part of this feature
+- Forgot password, reset password, resend verification and change password are Server Actions (`src/actions/auth.ts`, `src/actions/profile.ts`), not API routes. They can't set a 429 status or `Retry-After`.
+- Sign-in runs through `signInWithCredentials`, but `POST /api/auth/callback/credentials` can also be called directly, so the check belongs in `authorize` in `src/auth.ts` to cover both
+- Email limits count every valid email, whether or not the account exists, so a rate limit error doesn't reveal accounts
+- Reset password has no email limit because the request only contains the link token
+- Known trade-off: someone can block a victim's password sign-in for up to 15 minutes by using up the email limit
 
 ## History
 

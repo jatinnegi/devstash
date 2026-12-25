@@ -7,8 +7,11 @@ import { resetPassword, type ResetPasswordState } from "@/actions/auth";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { FormField } from "@/components/auth/FormField";
 import { ResetLinkError } from "@/components/auth/ResetLinkError";
+import { withRateLimitToast } from "@/components/auth/with-rate-limit-toast";
 import { Button } from "@/components/ui/button";
 import { newPasswordSchema } from "@/lib/validations/auth";
+
+const resetPasswordAction = withRateLimitToast(resetPassword);
 
 type FieldErrors = NonNullable<ResetPasswordState["fieldErrors"]>;
 
@@ -17,7 +20,7 @@ interface ResetPasswordFormProps {
 }
 
 export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
-  const [state, formAction, pending] = useActionState(resetPassword, undefined);
+  const [state, formAction, pending] = useActionState(resetPasswordAction, undefined);
   // Client-side errors, cleared on each submit; server errors come from `state`.
   const [clientErrors, setClientErrors] = useState<FieldErrors | null>(null);
 

@@ -1,6 +1,7 @@
 "use server";
 
 import { AuthError, CredentialsSignin } from "next-auth";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import * as z from "zod";
@@ -10,6 +11,13 @@ import { EMAIL_NOT_VERIFIED_CODE } from "@/auth.config";
 import { prisma } from "@/lib/db";
 import { EMAIL_VERIFICATION_ENABLED, sendEmailVerification } from "@/lib/email-verification";
 import { resetPasswordWithToken, sendPasswordReset } from "@/lib/password-reset";
+import {
+  checkRateLimit,
+  getClientIp,
+  getRateLimitMessage,
+  getRetryAfterSeconds,
+  parseRateLimitCode,
+} from "@/lib/rate-limit";
 import {
   forgotPasswordSchema,
   resendVerificationSchema,
@@ -25,6 +33,7 @@ export interface SignInState {
   email?: string;
   /** Password was correct but the email isn't verified yet. */
   unverified?: boolean;
+  rateLimitError?: string;
 }
 
 export interface ForgotPasswordState {
@@ -32,6 +41,7 @@ export interface ForgotPasswordState {
   email?: string;
   /** The request went through; shown the same whether or not the account exists. */
   sent?: boolean;
+  rateLimitError?: string;
 }
 
 export interface ResetPasswordState {
@@ -39,6 +49,7 @@ export interface ResetPasswordState {
   fieldErrors?: { password?: string[]; confirmPassword?: string[] };
   /** The link is expired or invalid, so the form can't be used again. */
   linkError?: "expired" | "invalid";
+  rateLimitError?: string;
 }
 
 export type ResendVerificationResult =
@@ -79,6 +90,10 @@ export async function signInWithCredentials(
         unverified: true,
       };
     }
+    const retryAfter = error instanceof CredentialsSignin ? parseRateLimitCode(error.code) : null;
+    if (retryAfter !== null) {
+      return { rateLimitError: getRateLimitMessage(retryAfter), email: parsed.data.email };
+    }
     if (error instanceof AuthError) {
       return {
         error:
@@ -106,6 +121,14 @@ export async function resendVerificationEmail(
   }
   if (!EMAIL_VERIFICATION_ENABLED) {
     return { success: false, error: "Email verification is turned off." };
+  }
+
+  const limit = await checkRateLimit("resendVerification", {
+    ip: getClientIp(await headers()),
+    account: parsed.data.email,
+  });
+  if (!limit.success) {
+    return { success: false, error: getRateLimitMessage(getRetryAfterSeconds(limit.reset)) };
   }
 
   try {
@@ -142,6 +165,18 @@ export async function requestPasswordReset(
   }
 
   const { email: validEmail } = parsed.data;
+  // Counts every email, registered or not, so hitting the limit doesn't reveal an account.
+  const limit = await checkRateLimit("forgotPassword", {
+    ip: getClientIp(await headers()),
+    account: validEmail,
+  });
+  if (!limit.success) {
+    return {
+      rateLimitError: getRateLimitMessage(getRetryAfterSeconds(limit.reset)),
+      email: validEmail,
+    };
+  }
+
   after(async () => {
     try {
       await sendPasswordReset(validEmail);
@@ -164,6 +199,11 @@ export async function resetPassword(
   if (!parsed.success) {
     const { token, ...fieldErrors } = z.flattenError(parsed.error).fieldErrors;
     return token ? { linkError: "invalid" } : { fieldErrors };
+  }
+
+  const limit = await checkRateLimit("resetPassword", { ip: getClientIp(await headers()) });
+  if (!limit.success) {
+    return { rateLimitError: getRateLimitMessage(getRetryAfterSeconds(limit.reset)) };
   }
 
   let result;

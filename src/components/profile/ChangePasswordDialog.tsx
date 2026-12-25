@@ -2,6 +2,7 @@
 
 import { KeyRound } from "lucide-react";
 import { useState, useTransition, type FormEvent } from "react";
+import { toast } from "sonner";
 import * as z from "zod";
 
 import { changePassword } from "@/actions/profile";
@@ -49,7 +50,11 @@ export function ChangePasswordDialog() {
     startTransition(async () => {
       // Redirects to `/sign-in` on success, so a result means it failed.
       const result = await changePassword(parsed.data);
-      if (result) {
+      if (result?.rateLimited) {
+        setFieldErrors({});
+        setError(null);
+        toast.error(result.error);
+      } else if (result) {
         setFieldErrors(result.fieldErrors ?? {});
         setError(result.fieldErrors ? null : result.error);
       }

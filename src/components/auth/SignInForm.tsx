@@ -7,17 +7,17 @@ import { signInWithCredentials } from "@/actions/auth";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { FormField } from "@/components/auth/FormField";
 import { ResendVerificationButton } from "@/components/auth/ResendVerificationButton";
+import { withRateLimitToast } from "@/components/auth/with-rate-limit-toast";
 import { Button } from "@/components/ui/button";
+
+const signInAction = withRateLimitToast(signInWithCredentials);
 
 interface SignInFormProps {
   callbackUrl?: string;
 }
 
 export function SignInForm({ callbackUrl }: SignInFormProps) {
-  const [state, formAction, pending] = useActionState(
-    signInWithCredentials,
-    undefined,
-  );
+  const [state, formAction, pending] = useActionState(signInAction, undefined);
 
   return (
     <form action={formAction} noValidate className="grid gap-4">

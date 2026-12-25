@@ -40,7 +40,7 @@
 | Styling      | Tailwind CSS v4 + shadcn/ui                 | CSS-first config (`@theme`), no `tailwind.config.js` |
 | Icons        | lucide-react                                |                                                      |
 | Validation   | Zod                                         | All server input                                     |
-| Cache        | Redis                                       | **Not in MVP** — only add if needed                  |
+| Rate limiting | Upstash Redis + `@upstash/ratelimit`       | Auth endpoints only; Redis is not used as a cache    |
 
 **Version cautions:** Prisma 7, Next.js 16 and Tailwind v4 all have breaking changes from older versions. Do not copy patterns from older tutorials; check the official docs (links in §14).
 
@@ -54,6 +54,7 @@ flowchart LR
     N --> SA[Server Components / Server Actions / Route Handlers]
     SA --> P[Prisma 7] --> DB[(Neon Postgres)]
     SA --> AUTH[Auth.js v5] --> GH[GitHub OAuth]
+    SA --> RL[(Upstash Redis)]
     SA --> R2[(Cloudflare R2)]
     SA --> AI[OpenAI gpt-5-nano]
     SA --> ST[Stripe]
@@ -152,6 +153,7 @@ devstash/
 │   │   ├── openai.ts             # OpenAI client + prompt helpers
 │   │   ├── stripe.ts             # Stripe client
 │   │   ├── plan.ts               # Plan limits + ENFORCE_PLAN_LIMITS gate
+│   │   ├── rate-limit.ts         # Upstash rate limits per IP and per account
 │   │   ├── item-types.ts         # System type constants (name, slug, icon, color)
 │   │   ├── validations/          # Zod schemas
 │   │   │   └── auth.ts           # Sign-in + registration schemas
@@ -214,6 +216,16 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 - Email/password users must verify their email (link sent with Resend, valid 24 hours) before credentials sign-in works; GitHub users are not affected. Gated by `EMAIL_VERIFICATION_ENABLED` (`"true"` in production); when off (the default, for development) no email is sent and new accounts are marked verified at registration.
 - Forgot password: `/forgot-password` emails a reset link (valid 1 hour, one use) to email/password accounts, with the same message for unknown or OAuth-only emails; `/reset-password` sets the new password and marks the email verified. Reset tokens share `VerificationToken` with a `password-reset:` identifier prefix.
 - Changing or resetting the password ends all of the user's sessions: it increments `User.sessionVersion`, which the `jwt` callback in `src/auth.ts` compares with the version stored in the session token. Sessions of deleted users are rejected too.
+- Rate limits (`src/lib/rate-limit.ts`, sliding window) are counted separately per IP and per account; reaching either one denies the request. API routes return 429 with `Retry-After`, Server Actions return the error, and the UI shows a toast. If Upstash is not configured or unreachable, requests are allowed.
+
+  | Action              | Per IP      | Per account          |
+  | ------------------- | ----------- | -------------------- |
+  | Sign-in             | 20 / 15 min | 5 / 15 min (email)   |
+  | Register            | 3 / 1 hour  | -                    |
+  | Forgot password     | 3 / 1 hour  | 3 / 1 hour (email)   |
+  | Reset password      | 5 / 15 min  | -                    |
+  | Resend verification | 10 / 15 min | 3 / 15 min (email)   |
+  | Change password     | -           | 5 / 15 min (user ID) |
 
 ### 5.5 Other features
 
@@ -621,6 +633,8 @@ APP_URL=
 RESEND_API_KEY=
 EMAIL_FROM=
 EMAIL_VERIFICATION_ENABLED=false
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
 R2_SECRET_ACCESS_KEY=
@@ -644,8 +658,7 @@ Do not guess these — ask first.
 1. Exact scope of Free "basic search" vs Pro search.
 2. Max file size, allowed MIME types, per-user storage quota.
 3. Behavior when a Pro user downgrades above Free limits (proposal: read-only over the limit).
-4. Whether Redis is needed (default: no).
-5. Custom user types — timing and UI.
+4. Custom user types — timing and UI.
 
 ---
 

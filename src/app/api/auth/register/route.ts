@@ -4,6 +4,12 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { EMAIL_VERIFICATION_ENABLED, sendEmailVerification } from "@/lib/email-verification";
+import {
+  checkRateLimit,
+  getClientIp,
+  getRateLimitMessage,
+  getRetryAfterSeconds,
+} from "@/lib/rate-limit";
 import { registerSchema } from "@/lib/validations/auth";
 
 const BCRYPT_ROUNDS = 12;
@@ -32,8 +38,8 @@ async function trySendVerification(email: string) {
   }
 }
 
-function errorResponse(error: string, status: number) {
-  return NextResponse.json<RegisterResponse>({ success: false, error }, { status });
+function errorResponse(error: string, status: number, headers?: HeadersInit) {
+  return NextResponse.json<RegisterResponse>({ success: false, error }, { status, headers });
 }
 
 function isUniqueConstraintError(error: unknown) {
@@ -53,6 +59,14 @@ export async function POST(request: Request) {
   const parsed = registerSchema.safeParse(body);
   if (!parsed.success) {
     return errorResponse(parsed.error.issues[0]?.message ?? "Invalid input", 400);
+  }
+
+  const limit = await checkRateLimit("register", { ip: getClientIp(request.headers) });
+  if (!limit.success) {
+    const retryAfter = getRetryAfterSeconds(limit.reset);
+    return errorResponse(getRateLimitMessage(retryAfter), 429, {
+      "Retry-After": String(retryAfter),
+    });
   }
 
   const { name, email, password } = parsed.data;
