@@ -90,6 +90,17 @@ Example v4 configuration:
 - Return `{ success, data, error }` pattern from actions
 - Display user-friendly error messages via toast
 
+## Testing
+
+- Vitest, configured in `vitest.config.mts`; run with `npm test`
+- Test server actions (`src/actions`) and utilities (`src/lib`) only; don't write component tests (they are not picked up)
+- Put the test next to the file it covers: `src/actions/profile.ts` → `src/actions/profile.test.ts`
+- Import `describe`, `it`, `expect` and `vi` from `vitest` (no globals)
+- Never call real services: mock `@/lib/db`, `@/auth`, email, rate limiting and `next/*` with `vi.mock`. Tests don't load `.env`, so an unmocked `@/lib/db` throws instead of connecting
+- Mocks and `vi.stubEnv` values are reset before each test, so set return values in `beforeEach` or in the test
+- For server actions, cover invalid input, missing permission or rate limit, failure, and success, including that queries are scoped by `userId`
+- Test behavior (results, database writes, redirects), not implementation details
+
 ## Code Quality
 
 - No commented-out code unless specified

@@ -40,6 +40,7 @@
 | Styling      | Tailwind CSS v4 + shadcn/ui                 | CSS-first config (`@theme`), no `tailwind.config.js` |
 | Icons        | lucide-react                                |                                                      |
 | Validation   | Zod                                         | All server input                                     |
+| Testing      | Vitest                                      | Unit tests for server actions and utilities only     |
 | Rate limiting | Upstash Redis + `@upstash/ratelimit`       | Auth endpoints only; Redis is not used as a cache    |
 
 **Version cautions:** Prisma 7, Next.js 16 and Tailwind v4 all have breaking changes from older versions. Do not copy patterns from older tutorials; check the official docs (links in §14).
@@ -168,12 +169,14 @@ devstash/
 ├── components.json               # shadcn/ui config
 ├── next.config.ts
 ├── package.json
-└── tsconfig.json
+├── tsconfig.json
+└── vitest.config.mts             # Unit tests (server actions and utilities)
 ```
 
 **Placement rules**
 
 - Reads → `src/lib/db/*` (server-only). Mutations → `src/actions/*` (Server Actions). External-facing endpoints (auth, uploads, webhooks, AI streaming, export) → `src/app/api/*`.
+- Unit tests sit next to the file they cover (`src/actions/*.test.ts`, `src/lib/**/*.test.ts`) and are not listed in the tree above.
 - Do not edit `src/components/ui/*` by hand beyond small tweaks; add via the shadcn CLI.
 - Type colors/icons come from `src/lib/item-types.ts` — never hardcode them in components.
 

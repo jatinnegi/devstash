@@ -6,5 +6,6 @@
    - ✅ Goals met
    - ❌ Goals missing or incomplete
    - ⚠️ Code quality issues or bugs
+   - 🧪 New or changed server actions and utilities have unit tests, and `npm test` passes
    - 🚫 Scope creep (code beyond goals)
 4. Final verdict: Ready to complete or needs changes
