@@ -1,44 +1,10 @@
-# Current Feature: Rate Limiting for Auth
+# Current Feature
 
 ## Status
 
-In Progress
-
 ## Goals
 
-- Add a reusable rate limiting utility in `src/lib/rate-limit.ts` using Upstash Redis and `@upstash/ratelimit` (sliding window), returning `{ success, remaining, reset }`
-- Keep separate limits per IP and per email, and deny the request if either one is reached:
-
-  | Endpoint              | Per IP        | Per account            |
-  | --------------------- | ------------- | ---------------------- |
-  | Sign-in (credentials) | 20 / 15 min * | 5 / 15 min (email)     |
-  | Register              | 3 / 1 hour    | -                      |
-  | Forgot password       | 3 / 1 hour    | 3 / 1 hour (email) *   |
-  | Reset password        | 5 / 15 min    | -                      |
-  | Resend verification   | 10 / 15 min * | 3 / 15 min (email)     |
-  | Change password       | -             | 5 / 15 min (user ID) * |
-
-  \* Proposed value, not in the spec. The other values come from the spec.
-
-- API routes return 429 with `{ error: "Too many attempts. Please try again in X minutes." }` and a `Retry-After` header; Server Actions return the same message in their result
-- Show the rate limit error to the user in a toast
-- Fail open: allow the request if Upstash is unavailable
-- Add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to `.env.example`
-- Update `context/project-overview.md`: Upstash Redis confirmed for rate limiting (§2 tech stack, §13 open decision), `src/lib/rate-limit.ts` in the file tree (§4), rate limits in §5.4, new variables in §12
-
 ## Notes
-
-- Spec: `context/features/rate-limiting-spec.md`. Decided on 2026-12-25, different from the spec: separate IP and email limits instead of a combined key, and `changePassword` is included.
-- Redis is used for rate limiting only, not as a cache
-- The Upstash variables are already in the local `.env`; production needs them too, otherwise rate limiting is off there (fail open)
-- Get the IP from `x-forwarded-for` (Vercel) or the request
-- Upstash free tier per the spec: 10k requests/day
-- Middleware for rate limiting is a possible later cleanup, not part of this feature
-- Forgot password, reset password, resend verification and change password are Server Actions (`src/actions/auth.ts`, `src/actions/profile.ts`), not API routes. They can't set a 429 status or `Retry-After`.
-- Sign-in runs through `signInWithCredentials`, but `POST /api/auth/callback/credentials` can also be called directly, so the check belongs in `authorize` in `src/auth.ts` to cover both
-- Email limits count every valid email, whether or not the account exists, so a rate limit error doesn't reveal accounts
-- Reset password has no email limit because the request only contains the link token
-- Known trade-off: someone can block a victim's password sign-in for up to 15 minutes by using up the email limit
 
 ## History
 
@@ -68,3 +34,4 @@ In Progress
 - **2026-12-24** — GitHub account linking fix + auth page redirect (completed): fixes finding 3 of the auth security audit; Auth.js linked a new GitHub account to whoever was signed in, giving its owner permanent access to that account, so `src/auth.ts` now wraps the Prisma adapter's `linkAccount` and refuses any user that has a password or an already linked account (only a user created by the same sign-in passes); `pages.error: "/sign-in"` in `src/auth.config.ts` replaces the default Auth.js error page; every `(auth)` page redirects to `/dashboard` when signed in, via new `src/components/auth/RedirectIfSignedIn.tsx` inside `<Suspense>` in the `(auth)` layout and `hasActiveSession()` in `src/lib/db/user.ts`, which checks that the user still exists so a deleted user can still reach `/sign-in`; not done in `src/proxy.ts`, which has no database access and would loop with `/sign-in` once revoked sessions are rejected (`fix/session-user-check`); no migration. Verified in the browser on a production build with GitHub's replies faked: linking refused for password and GitHub accounts, new GitHub sign-up and returning sign-in work, redirects signed in and out, no loop for a deleted user; also verified with real GitHub on the development branch (error shown, nothing linked). Open: signed-in users may briefly see the form before the redirect (to revisit: check at the top of the layout with `export const instant = false`, untested), a refused link shows no message because the user lands on the dashboard, reset links also redirect while signed in, production not checked for accounts linked before the fix.
 - **2026-12-24** — End sessions on password change or reset (completed): fixes finding 2 of the auth security audit; new `User.sessionVersion` (`Int @default(0)`, migration `add_user_session_version`); a `jwt` callback in `src/auth.ts` saves the version in the token at sign-in and on every `auth()` call returns null (session rejected) when the version differs or the user no longer exists (not based on `iat`, which Auth.js refreshes on renewal); `resetPasswordWithToken` and `changePassword` increment it together with the new hash; `changePassword` now ends with `signOut` to `/sign-in?reset=1` ("Password updated" notice) and only returns on failure, so `ChangePasswordDialog` lost its success toast and its description says all devices are signed out; `hasActiveSession()` no longer needs its own user query; `src/proxy.ts` unchanged (no database access, so it can let a revoked token through, then `getCurrentUserId()` redirects); overview (§5.4, §6) updated. Verified in two browsers on a production build against the development branch: wrong current password keeps both signed in, a change, an email reset and an account deletion each sign out the other browser, one redirect to `/sign-in` and no loop, an unreachable database sends the user to `/sign-in` but the session works again afterwards. Not tested: a real GitHub sign-in with the new callback. Notes: costs one small query per `auth()` call and signs everyone out once on deploy; Vercel builds run `prisma migrate deploy`, so Preview needs its own `DIRECT_URL`; `prisma migrate status` sometimes fails with P1001 on Neon, `connect_timeout=30` in `DIRECT_URL` helped. Open: audit findings 1 (rate limiting), 4 (account enumeration) and 5 (re-authentication before account deletion).
 - **2026-12-24** — Update outdated docs (completed): from the 2026-12-24 `/cleanup` check, docs only; `context/project-overview.md` matches the code again (Resend in the tech stack, `scripts/delete-users.ts` and `src/lib/db/collection-types.ts` in the file tree, `TopBar`/`AppSidebar` instead of `Header`/`MobileSidebar`, no theme provider, collection cards described with a left border, the four missing indexes in §6, `DIRECT_URL` in §12); `.claude/agents/code-scanner.md` no longer skips auth, the demo user or mock data; closed the CSS code block in `context/coding-standards.md`; `CLAUDE.md` lists the `db:*` commands; added the `auth-auditor` agent (`.claude/agents/auth-auditor.md`) and re-ran it, which confirmed both merged session and GitHub linking fixes. Its report is in `docs/audit-results/AUTH_SECURITY_REVIEW.md`. Verified: documented schema matches `prisma/schema.prisma`, build and lint pass. Open: rate limiting next, the other open findings in the local report, `EMAIL_FROM` missing from `.env.production`, `README.md` still the Create Next App default.
+- **2026-12-25** — Rate limiting for auth (completed): fixes finding 1 of the auth security audit; added `@upstash/ratelimit` and `@upstash/redis` (Redis is used for rate limiting only); new `src/lib/rate-limit.ts` (sliding window, `checkRateLimit(action, { ip, account })` returns `{ success, remaining, reset }`, keys hashed with SHA-256) counts separately per IP and per account and denies if either is reached, IP first so a blocked IP can't use up someone's email limit: sign-in 20/15 min per IP and 5/15 min per email, register 3/hour per IP, forgot password 3/hour per IP and per email, reset password 5/15 min per IP, resend verification 10/15 min per IP and 3/15 min per email, change password 5/15 min per user ID; IP from the first `x-forwarded-for` entry (Vercel overwrites it; check this behind another proxy); fails open with a log message when the variables are missing or Upstash fails or takes over 2s; sign-in is checked in `authorize` in `src/auth.ts`, which throws `RateLimitedError` with the wait time inside its `code` (`rate_limited_<seconds>`), and the `[...nextauth]` route turns that into a 429 for direct requests; register also returns 429 with `Retry-After`; Server Actions return the message instead; errors shown as toasts through new `src/components/auth/with-rate-limit-toast.ts`; no migration; `.env.example` and overview (§2–§5.4, §12, §13) updated. Verified on a production build against the development branch: every limit blocks on the attempt after its maximum (except resend per IP, not tested), 429 for both redirect and JSON sign-in requests, another IP still works, requests allowed with Upstash unreachable, toasts for sign-in, register, forgot password and change password, normal sign-in. Not tested: the toasts on the reset password form and resend button. Notes: Upstash windows follow the clock, so the wait can be shorter than the full window; successful sign-ins count too; someone can block a victim's password sign-in for up to 15 minutes by using up the email limit. Open: production needs `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, otherwise rate limiting is off there.
