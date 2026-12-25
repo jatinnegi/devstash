@@ -30,7 +30,14 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
     [collapsed, mobileOpen, toggleSidebar],
   );
 
-  return <SidebarContext value={value}>{children}</SidebarContext>;
+  return (
+    <SidebarContext value={value}>
+      {/* Lets server components style by sidebar state with group-data-[sidebar=…]/app */}
+      <div data-sidebar={collapsed ? "collapsed" : "open"} className="group/app flex h-screen">
+        {children}
+      </div>
+    </SidebarContext>
+  );
 }
 
 export function useSidebar(): SidebarContextValue {
