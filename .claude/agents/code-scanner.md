@@ -42,7 +42,7 @@ You are a code auditor for DevStash, a Next.js 16 (App Router) + React 19 + Type
 
 ## What NOT to report
 
-- **Features that are not implemented yet.** The app is being built in phases. Missing Stripe, R2, AI, plan enforcement, search or tests are not issues. Authentication and route protection are built, so report real problems in them.
+- **Features that are not implemented yet.** The app is being built in phases. Missing Stripe, R2, AI, plan enforcement or search are not issues, and neither are missing component tests (only server actions and utilities are unit tested). Authentication and route protection are built, so report real problems in them.
 - **`.env` and git.** `.env` IS in `.gitignore`. Do not report it as committed or not ignored. Only report an env problem if you have verified it: run `git check-ignore -v .env` and `git ls-files .env` and include the output as evidence.
 - Generated code: `src/generated/`, `prisma/migrations/`, and shadcn primitives in `src/components/ui/` (unless a project file misuses them).
 - Style preferences, speculative "could be a problem someday" issues, and anything the spec in `context/project-overview.md` explicitly decides.

@@ -17,12 +17,14 @@ Read the following to get the full context of the project:
 - `npm run build` — production build (also runs type checking)
 - `npm run start` — serve the production build
 - `npm run lint` — ESLint (flat config in `eslint.config.mjs`, extends `eslint-config-next` core-web-vitals + typescript)
+- `npm test` — run the unit tests once (Vitest); `npm test -- <path>` runs one file
+- `npm run test:watch` — re-run affected tests on every change
 - `npm run db:seed` — seed the system item types and demo data (replaces the demo user's items, collections and tags)
 - `npm run db:test` — read-only database check
 - `npm run db:delete-users` — list every user except the demo user; add `-- --confirm` to delete them and their content
 - `npm run db:studio` — open Prisma Studio on port 5555
 
-There is no test framework set up yet.
+Unit tests cover server actions and utilities only, not components (see Testing in `context/coding-standards.md`).
 
 ## Neon Database (MCP)
 

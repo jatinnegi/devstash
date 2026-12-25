@@ -1,10 +1,22 @@
-# Current Feature
+# Current Feature: Vitest Setup
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Set up Vitest for unit tests of server actions (`src/actions`) and utilities (`src/lib`)
+- No component tests
+- Add `npm test` and `npm run test:watch`
+- Add a first set of tests for the existing server actions and utilities
+- Add unit testing to the workflow in `context/ai-interactions.md` and update the other docs
+
 ## Notes
+
+- Tests sit next to the file they cover and mock the database, auth, email and rate limiting
+- `@types/node` goes from 20 to 24, because Vitest 5 doesn't accept 20
+- Not covered yet: `password-reset.ts`, `email-verification.ts`, `email.ts` and the reads in `src/lib/db`
 
 ## History
 
