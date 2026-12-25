@@ -1,9 +1,12 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { getItemTypeSortIndex, isProItemType } from "@/lib/item-types";
 import type { DashboardItem } from "@/types/dashboard";
+import type { ItemTypeDetails } from "@/types/items";
 import type { SidebarItemType } from "@/types/sidebar";
 
 const RECENT_ITEMS_LIMIT = 10;
@@ -57,6 +60,30 @@ export async function getRecentItems(
     // Recently used first; never-used items follow, newest first.
     orderBy: [{ lastUsedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
     take: limit,
+    select: DASHBOARD_ITEM_SELECT,
+  });
+  return items.map(toDashboardItem);
+}
+
+// A system type or one of the user's own types; null if the slug is unknown.
+// Cached per request because the page and its metadata both need it.
+export const getItemTypeBySlug = cache(
+  async (userId: string, slug: string): Promise<ItemTypeDetails | null> =>
+    prisma.itemType.findFirst({
+      where: { slug, OR: [{ isSystem: true }, { userId }] },
+      // The system type wins if a custom type has the same slug.
+      orderBy: { isSystem: "desc" },
+      select: { id: true, name: true, slug: true, icon: true, color: true },
+    }),
+);
+
+export async function getItemsByType(
+  userId: string,
+  itemTypeId: string,
+): Promise<DashboardItem[]> {
+  const items = await prisma.item.findMany({
+    where: { userId, itemTypeId },
+    orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
     select: DASHBOARD_ITEM_SELECT,
   });
   return items.map(toDashboardItem);

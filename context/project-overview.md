@@ -130,7 +130,7 @@ devstash/
 │   │   ├── ui/                   # shadcn/ui primitives (generated)
 │   │   ├── auth/                 # SignInForm, RegisterForm, GitHubSignInButton
 │   │   ├── layout/               # AppSidebar, Sidebar, TopBar, ThemeToggle
-│   │   ├── dashboard/            # StatsCards, CollectionCard, ItemCard, DashboardSection
+│   │   ├── dashboard/            # StatsCards, CollectionCard, DashboardSection
 │   │   ├── items/                # ItemCard, ItemDrawer, ItemForm, ItemList
 │   │   ├── collections/          # CollectionCard, CollectionGrid, CollectionPicker
 │   │   ├── editor/               # MarkdownEditor, CodeBlock (Shiki)

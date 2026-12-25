@@ -2,7 +2,7 @@ import { Folders, Layers } from "lucide-react";
 
 import { TypeIcon } from "@/components/shared/TypeIcon";
 import { Card } from "@/components/ui/card";
-import { getItemTypeClasses } from "@/lib/item-types";
+import { getItemTypeClasses, getItemTypeLabel } from "@/lib/item-types";
 import { cn } from "@/lib/utils";
 import type { SidebarItemType } from "@/types/sidebar";
 
@@ -10,10 +10,6 @@ interface UsageStatsProps {
   items: number;
   collections: number;
   itemTypes: SidebarItemType[];
-}
-
-function toLabel(slug: string): string {
-  return slug.charAt(0).toUpperCase() + slug.slice(1);
 }
 
 export function UsageStats({ items, collections, itemTypes }: UsageStatsProps) {
@@ -48,7 +44,7 @@ export function UsageStats({ items, collections, itemTypes }: UsageStatsProps) {
               >
                 <TypeIcon icon={type.icon} className="size-4" color={type.color} />
               </span>
-              <span className="flex-1 text-sm">{toLabel(type.slug)}</span>
+              <span className="flex-1 text-sm">{getItemTypeLabel(type.slug)}</span>
               <span className="text-sm font-medium tabular-nums">{type.itemCount}</span>
             </li>
           ))}

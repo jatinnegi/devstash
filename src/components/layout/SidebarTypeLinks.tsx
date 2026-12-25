@@ -5,17 +5,13 @@ import { usePathname } from "next/navigation";
 import { ProBadge } from "@/components/layout/ProBadge";
 import { SidebarLink } from "@/components/layout/SidebarLink";
 import { SidebarSection } from "@/components/layout/SidebarSection";
-import { getItemTypeIcon } from "@/lib/item-types";
+import { getItemTypeIcon, getItemTypeLabel } from "@/lib/item-types";
 import type { SidebarItemType } from "@/types/sidebar";
 
 interface SidebarTypeLinksProps {
   itemTypes: SidebarItemType[];
   collapsed: boolean;
   onNavigate?: () => void;
-}
-
-function toLabel(slug: string): string {
-  return slug.charAt(0).toUpperCase() + slug.slice(1);
 }
 
 export function SidebarTypeLinks({ itemTypes, collapsed, onNavigate }: SidebarTypeLinksProps) {
@@ -31,7 +27,7 @@ export function SidebarTypeLinks({ itemTypes, collapsed, onNavigate }: SidebarTy
           <SidebarLink
             key={type.id}
             href={href}
-            label={toLabel(type.slug)}
+            label={getItemTypeLabel(type.slug)}
             badge={type.isPro ? <ProBadge /> : undefined}
             icon={<Icon color={type.color} />}
             trailing={type.itemCount}
