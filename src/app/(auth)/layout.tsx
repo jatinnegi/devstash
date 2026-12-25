@@ -1,15 +1,20 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { RedirectIfSignedIn } from "@/components/auth/RedirectIfSignedIn";
 import { AppLogo } from "@/components/shared/AppLogo";
+import { hasActiveSession } from "@/lib/db/user";
 
-export default function AuthLayout({ children }: LayoutProps<"/">) {
+// The session check blocks on purpose: with a Suspense boundary, signed-in users would
+// briefly see the page before being redirected.
+export const instant = false;
+
+export default async function AuthLayout({ children }: LayoutProps<"/">) {
+  if (await hasActiveSession()) {
+    redirect("/dashboard");
+  }
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-6">
-      <Suspense fallback={null}>
-        <RedirectIfSignedIn />
-      </Suspense>
       <Link href="/" className="flex items-center gap-2">
         <AppLogo />
       </Link>
