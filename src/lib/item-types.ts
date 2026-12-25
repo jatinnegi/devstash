@@ -85,6 +85,11 @@ export function getItemTypeSortIndex(typeName: string): number {
   return index === -1 ? ITEM_TYPE_DISPLAY_ORDER.length : index;
 }
 
+// Display name of a type, from its plural slug: "snippets" → "Snippets".
+export function getItemTypeLabel(slug: string): string {
+  return slug.charAt(0).toUpperCase() + slug.slice(1);
+}
+
 const PRO_ITEM_TYPE_NAMES: readonly string[] = SYSTEM_ITEM_TYPES.filter(
   (type) => type.pro,
 ).map((type) => type.name);

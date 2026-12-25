@@ -1,10 +1,27 @@
-# Current Feature
+# Current Feature: Items List View
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Dynamic route `/items/[type]` (e.g. `/items/snippets`, `/items/notes`), where `[type]` is the item type slug
+- Fetch and display the signed-in user's items filtered by type
+- Responsive grid of `ItemCard` components: one column on small screens, two columns on medium and up
+- Each card has a left border colored by item type
+- Follow existing codebase patterns
+
 ## Notes
+
+- Spec: `context/features/item-list-view-spec.md`
+- The sidebar already links to `/items/[slug]`, but the route doesn't exist yet
+- Design reference: `docs/item-crud-architecture.md` (Routing section); this feature is its step 1: list page, proxy matcher and moving `ItemCard`
+- `src/components/dashboard/ItemCard.tsx` already has the type-colored left border and links to `?item=<id>`; reuse it, moved to `src/components/items/` since it becomes shared
+- Reads go in `src/lib/db/items.ts`, scoped by `userId`; system types and the user's own types are both valid slugs
+- `src/proxy.ts` only protects `/dashboard` and `/profile`, so `/items/:path*` needs adding to the matcher
+- Existing patterns to follow: `loading.tsx` skeleton (needed under `cacheComponents`), `EmptyState` when there are no items, not-found for an unknown type
+- Out of scope: item drawer, creating or editing items, Pro plan enforcement
 
 ## History
 

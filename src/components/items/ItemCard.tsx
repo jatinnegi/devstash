@@ -25,7 +25,7 @@ export function ItemCard({ item }: ItemCardProps) {
     <Link href={{ query: { item: item.id } }} scroll={false} className="group rounded-xl outline-none">
       <Card
         className={cn(
-          "flex-row items-start gap-4 border-l-2 px-5 transition-colors group-hover:bg-accent/40 group-focus-visible:ring-2 group-focus-visible:ring-ring",
+          "h-full flex-row items-start gap-4 border-l-2 px-5 transition-colors group-hover:bg-accent/40 group-focus-visible:ring-2 group-focus-visible:ring-ring",
           typeClasses.border,
         )}
       >
