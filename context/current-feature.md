@@ -1,10 +1,25 @@
-# Current Feature
+# Current Feature: Sidebar-Aware Item Grid
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- From 768px up to 1024px, item cards on `/items/[type]` show 1 per row when the sidebar is open and 2 per row when it is collapsed
+- From 1024px (`lg`), item cards show 2 per row whether the sidebar is open or collapsed
+- Below 768px, item cards stay at 1 per row
+- The grid updates as soon as the sidebar is toggled, without a reload
+- The loading skeleton uses the same columns as the loaded list, so the layout doesn't jump
+
 ## Notes
+
+- The grid is in `src/components/items/ItemList.tsx` (`grid-cols-1 md:grid-cols-2`); `src/app/(app)/items/[type]/loading.tsx` repeats the same classes
+- The sidebar is 256px wide when open and 64px when collapsed, so at 768px the list has about 464px or 656px
+- "Larger screens" is taken as `lg` (1024px), where the list has about 720px with the sidebar open
+- `ItemList` is a server component and the sidebar state is in the client `SidebarProvider`; prefer a CSS-only solution so `ItemList` can stay a server component
+- Only the `/items/[type]` list is in scope, not the dashboard sections
+- Layout only: no server action or utility changes expected, so no new unit tests; check in the browser at 375, 768, 1023, 1024 and 1280px with the sidebar open and collapsed
 
 ## History
 

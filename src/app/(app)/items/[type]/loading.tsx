@@ -13,7 +13,7 @@ export default function ItemsLoading() {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:group-data-[sidebar=collapsed]/app:grid-cols-2 lg:grid-cols-2">
         {Array.from({ length: ITEM_CARD_COUNT }, (_, i) => (
           <Skeleton key={i} className="h-28 rounded-xl" />
         ))}

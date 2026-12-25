@@ -13,7 +13,7 @@ export function ItemList({ items, emptyMessage }: ItemListProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:group-data-[sidebar=collapsed]/app:grid-cols-2 lg:grid-cols-2">
       {items.map((item) => (
         <ItemCard key={item.id} item={item} />
       ))}
