@@ -1,10 +1,24 @@
-# Current Feature
+# Current Feature: Auth Pages with Active Sessions
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Signed-in users never see an `(auth)` page (`/sign-in`, `/register`, `/forgot-password`, `/reset-password`), not even briefly: they go straight to `/dashboard`
+- The auth pages are only displayed when there is no active session
+- Signed-out users, and users whose session was revoked or whose account was deleted, can still open every auth page, with no redirect loop
+
 ## Notes
+
+- Spec: `context/fixes/auth-pages-with-active-sessions-spec.md`
+- Cause: `src/app/(auth)/layout.tsx` renders `RedirectIfSignedIn` in its own `<Suspense fallback={null}>` next to the page content, so the form is shown while `await hasActiveSession()` is still running
+- Approach: `await hasActiveSession()` at the top of the `(auth)` layout with `export const instant = false`, so nothing is rendered until the check finishes; `RedirectIfSignedIn` was removed
+- With `cacheComponents` the redirect is still streamed (status 200, then redirected in the browser): signed-in users see a blank page, never the form
+- `src/proxy.ts` can't do this check: it has no database access, so it would loop with `/sign-in` for revoked sessions
+- `cacheComponents` is on, so request-time reads outside `<Suspense>` trigger the "Blocking Route" error unless the route opts out
+- Trade-off: signed-out users wait for the session check before the form appears
 
 ## History
 
