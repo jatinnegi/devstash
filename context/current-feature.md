@@ -1,10 +1,34 @@
-# Current Feature
+# Current Feature: Item Drawer
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Clicking an `ItemCard` opens a drawer from the right (shadcn `Sheet`) with that item's full data; there is no separate item page
+- Works on both `/dashboard` and `/items/[type]`
+- Action bar: Favorite (star, yellow when active), Pin, Copy, Edit (pencil) and Delete (trash, right-aligned), laid out as in the screenshot; only Copy works for now, the others are display only
+- Copy puts the item's content (or the URL for links) on the clipboard and shows a toast
+- The open item is in the URL as `?item=<id>`: opening a card adds it without a server navigation, closing the drawer or pressing Back removes it, and loading a URL that has it opens the drawer
+- Drawer shows the item details: type icon, title, type and language badges, description, content, tags, collections, created and updated dates
+- Client wrapper component manages the drawer state; the pages stay server components
+- Card data still comes from the server components; full item detail (content, collections, language, etc.) is fetched on click from `GET /api/items/[id]`
+- Item detail query lives in `src/lib/db/items.ts`, scoped by `userId`; the API route calls it after an auth check
+- Skeleton in the drawer while the detail loads
+- Feels snappy: fetch on click, no page navigation
+
 ## Notes
+
+- Spec: `context/features/item-drawer-spec.md`; visual reference: `context/screenshots/dashboard-ui-drawer.png`
+- Out of scope for now: code editor, syntax highlighting and other type-specific extras (content is shown as plain text)
+- `ItemCard` is currently a `Link` that sets `?item=<id>`, which triggers a server navigation (over 3s in one dev test); it needs to open the drawer on the client instead
+- `getCurrentUserId()` redirects to `/sign-in` when signed out, so the API route needs its own check that returns 401; `src/proxy.ts` does not cover `/api/items`
+- Return 404 for both unknown items and items of another user
+- Decided: Favorite, Pin, Edit and Delete show the item's state (e.g. yellow star) at full color but do nothing on click, like the New Item button; their server actions come with later specs
+- Decided: keep `?item=<id>`, since the overview (§5.1, §7) asks for deep-linkable drawers; update it with the browser History API, which Next.js syncs with `useSearchParams`, so the page isn't fetched again
+- Copy is disabled for items with nothing to copy (files and images)
+- An unknown item ID in the URL shows a "not found" message in the drawer
 
 ## History
 
