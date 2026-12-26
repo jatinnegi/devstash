@@ -1,8 +1,9 @@
 "use client";
 
-import { Copy, Pencil, Pin, Star, Trash2 } from "lucide-react";
+import { Copy, Pencil, Pin, Star } from "lucide-react";
 import { toast } from "sonner";
 
+import { DeleteItemDialog } from "@/components/items/DeleteItemDialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { DashboardItem } from "@/types/dashboard";
@@ -13,10 +14,12 @@ interface ItemActionBarProps {
   copyText: string | null;
   // Null while loading, because editing needs the full item.
   onEdit: (() => void) | null;
+  // Null while loading.
+  onDeleted: (() => void) | null;
 }
 
-// Copy and Edit work; the other buttons just show the item's state so far.
-export function ItemActionBar({ item, copyText, onEdit }: ItemActionBarProps) {
+// Favorite and Pin just show the item's state so far.
+export function ItemActionBar({ item, copyText, onEdit, onDeleted }: ItemActionBarProps) {
   async function handleCopy() {
     if (!copyText) {
       return;
@@ -59,14 +62,7 @@ export function ItemActionBar({ item, copyText, onEdit }: ItemActionBarProps) {
         <Pencil />
         Edit
       </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Delete"
-        className="text-destructive hover:text-destructive"
-      >
-        <Trash2 />
-      </Button>
+      <DeleteItemDialog item={item} onDeleted={onDeleted} />
     </div>
   );
 }

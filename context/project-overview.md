@@ -125,7 +125,7 @@ devstash/
 │   ├── actions/                  # Server Actions (mutations)
 │   │   ├── auth.ts               # Sign in (credentials, GitHub), sign out, password reset
 │   │   ├── profile.ts            # Change password, delete account
-│   │   ├── items.ts              # Update an item
+│   │   ├── items.ts              # Update or delete an item
 │   │   ├── collections.ts
 │   │   └── tags.ts
 │   ├── components/

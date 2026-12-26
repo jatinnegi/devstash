@@ -8,6 +8,7 @@ import { ItemDetails } from "@/components/items/ItemDetails";
 import { ItemDrawerHeader } from "@/components/items/ItemDrawerHeader";
 import { ItemDrawerMessage } from "@/components/items/ItemDrawerMessage";
 import { ItemEditForm } from "@/components/items/ItemEditForm";
+import { removeItemFromUrl } from "@/components/items/item-drawer-url";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useItemDetail } from "@/hooks/useItemDetail";
@@ -28,6 +29,12 @@ export function ItemDrawerContent({ itemId, preview }: ItemDrawerContentProps) {
     setItem(item);
     setIsEditing(false);
     // Updates the cards behind the drawer.
+    router.refresh();
+  }
+
+  function handleDeleted() {
+    // Closes the drawer.
+    removeItemFromUrl();
     router.refresh();
   }
 
@@ -74,6 +81,7 @@ export function ItemDrawerContent({ itemId, preview }: ItemDrawerContentProps) {
           item={detail ?? preview}
           copyText={detail && (detail.url ?? detail.content)}
           onEdit={detail && (() => setIsEditing(true))}
+          onDeleted={detail && handleDeleted}
         />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
