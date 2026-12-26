@@ -3,6 +3,7 @@
 import * as z from "zod";
 
 import { auth } from "@/auth";
+import { prisma } from "@/lib/db";
 import { getItemKind, updateItem as updateItemInDb } from "@/lib/db/items";
 import { getItemTypeFields } from "@/lib/item-types";
 import {
@@ -19,10 +20,14 @@ export type UpdateItemResult =
   | { success: true; data: ItemDetail }
   | { success: false; error: string; fieldErrors?: UpdateItemFieldErrors };
 
-const NOT_FOUND: UpdateItemResult = {
+export type DeleteItemResult =
+  | { success: true; data: { id: string } }
+  | { success: false; error: string };
+
+const NOT_FOUND = {
   success: false,
   error: "Item not found. It may have been deleted.",
-};
+} as const;
 
 function invalidFields(fieldErrors: UpdateItemFieldErrors): UpdateItemResult {
   return { success: false, error: "Check the highlighted fields.", fieldErrors };
@@ -88,5 +93,27 @@ export async function updateItem(
   } catch (error) {
     console.error("Updating the item failed", error);
     return { success: false, error: "Could not save your changes. Please try again." };
+  }
+}
+
+export async function deleteItem(itemId: string): Promise<DeleteItemResult> {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) {
+    return { success: false, error: "You're signed out. Sign in again to delete this item." };
+  }
+
+  const parsedId = itemIdSchema.safeParse(itemId);
+  if (!parsedId.success) {
+    return NOT_FOUND;
+  }
+
+  try {
+    // `deleteMany` reports a missing item as a count of 0 instead of throwing.
+    const { count } = await prisma.item.deleteMany({ where: { id: parsedId.data, userId } });
+    return count > 0 ? { success: true, data: { id: parsedId.data } } : NOT_FOUND;
+  } catch (error) {
+    console.error("Deleting the item failed", error);
+    return { success: false, error: "Could not delete the item. Please try again." };
   }
 }

@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { updateItem } from "@/actions/items";
+import { deleteItem, updateItem } from "@/actions/items";
 import { auth } from "@/auth";
+import { prisma } from "@/lib/db";
 import { getItemKind, updateItem as updateItemInDb } from "@/lib/db/items";
 
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/lib/db", () => ({ prisma: { item: { deleteMany: vi.fn() } } }));
 vi.mock("@/lib/db/items", () => ({ getItemKind: vi.fn(), updateItem: vi.fn() }));
 
 const USER_ID = "user1";
@@ -30,6 +32,7 @@ beforeEach(() => {
   mockSession({ user: { id: USER_ID } });
   vi.mocked(getItemKind).mockResolvedValue({ contentType: "TEXT", typeName: "snippet" });
   vi.mocked(updateItemInDb).mockResolvedValue(ITEM as never);
+  vi.mocked(prisma.item.deleteMany).mockResolvedValue({ count: 1 });
 });
 
 describe("updateItem", () => {
@@ -120,6 +123,45 @@ describe("updateItem", () => {
     expect(await updateItem(ITEM_ID, INPUT)).toEqual({
       success: false,
       error: "Could not save your changes. Please try again.",
+    });
+  });
+});
+
+describe("deleteItem", () => {
+  it("deletes only the signed-in user's item", async () => {
+    expect(await deleteItem(ITEM_ID)).toEqual({ success: true, data: { id: ITEM_ID } });
+    expect(prisma.item.deleteMany).toHaveBeenCalledExactlyOnceWith({
+      where: { id: ITEM_ID, userId: USER_ID },
+    });
+  });
+
+  it("rejects a signed-out user without touching the database", async () => {
+    mockSession(null);
+
+    expect(await deleteItem(ITEM_ID)).toEqual({
+      success: false,
+      error: "You're signed out. Sign in again to delete this item.",
+    });
+    expect(prisma.item.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects a malformed ID", async () => {
+    expect(await deleteItem("../users")).toEqual(NOT_FOUND);
+    expect(prisma.item.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("reports an item that doesn't exist or isn't the user's", async () => {
+    vi.mocked(prisma.item.deleteMany).mockResolvedValue({ count: 0 });
+
+    expect(await deleteItem(ITEM_ID)).toEqual(NOT_FOUND);
+  });
+
+  it("returns an error when deleting fails", async () => {
+    vi.mocked(prisma.item.deleteMany).mockRejectedValue(new Error("database down"));
+
+    expect(await deleteItem(ITEM_ID)).toEqual({
+      success: false,
+      error: "Could not delete the item. Please try again.",
     });
   });
 });

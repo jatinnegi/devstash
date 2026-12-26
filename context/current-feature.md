@@ -1,10 +1,26 @@
-# Current Feature
+# Current Feature: Delete Items
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- The Delete button in the item drawer's action bar works (it is display only now)
+- Clicking it opens a shadcn/ui `AlertDialog` that names the item and says the deletion can't be undone; nothing is deleted until the user confirms
+- Cancel and Escape close the dialog and leave the drawer open; while deleting, both buttons are disabled and the confirm button shows "Deleting…"
+- New `deleteItem` server action checks the session, validates the item ID and only deletes the signed-in user's own item
+- On success: a toast, the drawer closes, and the item disappears from the cards, stats and sidebar counts without a reload
+- On failure (signed out, item not found, database error): an error toast, and the drawer stays open
+- Unit tests for the `deleteItem` action
+
 ## Notes
+
+- Inline description, no spec file: "create the delete functionality for items. There should be Shadcn UI confirmation and a toast on success."
+- Hard delete, no trash or undo. Tag links and `ItemCollection` rows go with the item; its collections and tags stay (unused tags are an existing open point). No migration needed.
+- Follow existing patterns: `updateItem` in `src/actions/items.ts` (`auth()` instead of `getCurrentUserId()`, `itemIdSchema`, typed result) and `DeleteAccountDialog` for the dialog. `alert-dialog` is already installed.
+- Close the drawer with `removeItemFromUrl()` and update the page behind it with `router.refresh()`.
+- Out of scope: deleting from the item card, deleting several items at once, removing R2 files (uploads don't exist yet), Favorite and Pin.
 
 ## History
 
