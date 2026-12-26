@@ -11,10 +11,12 @@ interface ItemActionBarProps {
   item: DashboardItem | null;
   // Null while loading and for items without text (files and images).
   copyText: string | null;
+  // Null while loading, because editing needs the full item.
+  onEdit: (() => void) | null;
 }
 
-// Only Copy works so far; the other buttons just show the item's state.
-export function ItemActionBar({ item, copyText }: ItemActionBarProps) {
+// Copy and Edit work; the other buttons just show the item's state so far.
+export function ItemActionBar({ item, copyText, onEdit }: ItemActionBarProps) {
   async function handleCopy() {
     if (!copyText) {
       return;
@@ -48,7 +50,12 @@ export function ItemActionBar({ item, copyText }: ItemActionBarProps) {
         <Copy />
         Copy
       </Button>
-      <Button variant="ghost" className="ml-auto">
+      <Button
+        variant="ghost"
+        className="ml-auto"
+        disabled={!onEdit}
+        onClick={() => onEdit?.()}
+      >
         <Pencil />
         Edit
       </Button>

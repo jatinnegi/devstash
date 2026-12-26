@@ -1,13 +1,18 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
 import { ItemActionBar } from "@/components/items/ItemActionBar";
 import { ItemDetails } from "@/components/items/ItemDetails";
 import { ItemDrawerHeader } from "@/components/items/ItemDrawerHeader";
 import { ItemDrawerMessage } from "@/components/items/ItemDrawerMessage";
+import { ItemEditForm } from "@/components/items/ItemEditForm";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useItemDetail } from "@/hooks/useItemDetail";
 import type { DashboardItem } from "@/types/dashboard";
+import type { ItemDetail } from "@/types/items";
 
 interface ItemDrawerContentProps {
   itemId: string;
@@ -15,7 +20,16 @@ interface ItemDrawerContentProps {
 }
 
 export function ItemDrawerContent({ itemId, preview }: ItemDrawerContentProps) {
-  const { state, retry } = useItemDetail(itemId);
+  const router = useRouter();
+  const { state, retry, setItem } = useItemDetail(itemId);
+  const [isEditing, setIsEditing] = useState(false);
+
+  function handleSaved(item: ItemDetail) {
+    setItem(item);
+    setIsEditing(false);
+    // Updates the cards behind the drawer.
+    router.refresh();
+  }
 
   if (state.status === "notFound") {
     return (
@@ -46,11 +60,21 @@ export function ItemDrawerContent({ itemId, preview }: ItemDrawerContentProps) {
 
   const detail = state.status === "success" ? state.item : null;
 
+  if (detail && isEditing) {
+    return (
+      <ItemEditForm item={detail} onCancel={() => setIsEditing(false)} onSaved={handleSaved} />
+    );
+  }
+
   return (
     <>
       <div className="flex flex-col gap-4 border-b p-5">
         <ItemDrawerHeader item={detail ?? preview} detail={detail} />
-        <ItemActionBar item={detail ?? preview} copyText={detail && (detail.url ?? detail.content)} />
+        <ItemActionBar
+          item={detail ?? preview}
+          copyText={detail && (detail.url ?? detail.content)}
+          onEdit={detail && (() => setIsEditing(true))}
+        />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
         {detail ? <ItemDetails item={detail} /> : <ItemDetailsSkeleton />}

@@ -48,5 +48,10 @@ export function useItemDetail(itemId: string) {
     setAttempt((prev) => prev + 1);
   }
 
-  return { state, retry };
+  // Shows an item the server just returned, without loading it again.
+  function setItem(item: ItemDetail) {
+    setState({ status: "success", item });
+  }
+
+  return { state, retry, setItem };
 }

@@ -1,10 +1,47 @@
-# Current Feature
+# Current Feature: Item Drawer Edit Mode
 
 ## Status
 
+In Progress
+
 ## Goals
 
+**Mode toggle**
+
+- The Edit button (pencil) in the drawer's action bar switches the same drawer to edit mode inline
+- In edit mode, Save and Cancel replace the action bar
+- Cancel discards changes and returns to view mode
+- Save persists through a server action, returns to view mode and refreshes the drawer data
+- Toast on save success or error
+
+**Editable fields**
+
+- All types: title (text input, required), description (textarea, optional), tags (comma-separated text input, converted to an array on save)
+- Content (textarea): snippet, prompt, command, note
+- Language (text input): snippet, command
+- URL (text input): link
+- Display only: item type, collections, created/updated dates
+
+**Server action and data**
+
+- `updateItem(itemId, data)` in `src/actions/items.ts`: validates with Zod, gets the session via `auth()`, checks ownership, calls the query function, returns `{ success, data, error }`
+- `updateItem` query function in `src/lib/db/items.ts`: disconnects all existing tags, connects or creates the new ones, returns the updated `ItemDetail` so no second fetch is needed
+- Zod schema for the payload: `title` non-empty and trimmed; `description`, `content`, `language` string or null, optional; `url` valid URL or null, optional; `tags` array of trimmed non-empty strings
+- Content is required for text items (snippet, prompt, command, note) and URL is required for links: clearing one returns a field error and nothing is saved. The rule follows the item's stored type, not a type sent by the client
+- Zod errors are returned in the `{ success: false, error }` response so the client can show them
+- Unit tests for the server action, the new schema and the `updateItem` query function
+- Update the placement rule in `context/project-overview.md` §4 (see Decisions)
+
 ## Notes
+
+- Spec: `context/features/item-drawer-edit-spec.md`
+- No form library: controlled inputs with local state
+- Client: Save is disabled when the title is empty; the server's Zod validation is the source of truth
+- The content textarea is not a code editor yet, that comes later
+- After saving, call `router.refresh()` so the card list behind the drawer shows the changes
+- Decisions (2026-12-26):
+  - **Empty content or URL:** follow overview §6, not the spec. The spec's schema allows null for both, but null is only valid where the field doesn't apply to the item type
+  - **Where the database write goes:** follow the spec. The action handles auth, validation and the result; the write is `updateItem` in `src/lib/db/items.ts`, scoped by `userId`, so it reuses the private code that builds `ItemDetail`. Overview §4 changes to: simple writes can stay in the action, writes that return the same data as a read go in `src/lib/db`. `src/actions/profile.ts` stays as it is
 
 ## History
 

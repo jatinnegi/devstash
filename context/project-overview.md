@@ -125,7 +125,7 @@ devstash/
 │   ├── actions/                  # Server Actions (mutations)
 │   │   ├── auth.ts               # Sign in (credentials, GitHub), sign out, password reset
 │   │   ├── profile.ts            # Change password, delete account
-│   │   ├── items.ts
+│   │   ├── items.ts              # Update an item
 │   │   ├── collections.ts
 │   │   └── tags.ts
 │   ├── components/
@@ -133,7 +133,7 @@ devstash/
 │   │   ├── auth/                 # SignInForm, RegisterForm, GitHubSignInButton
 │   │   ├── layout/               # AppSidebar, Sidebar, TopBar, ThemeToggle
 │   │   ├── dashboard/            # StatsCards, CollectionCard, DashboardSection
-│   │   ├── items/                # ItemCard, ItemDrawer, ItemForm, ItemList
+│   │   ├── items/                # ItemCard, ItemDrawer, ItemEditForm, ItemList
 │   │   ├── collections/          # CollectionCard, CollectionGrid, CollectionPicker
 │   │   ├── editor/               # MarkdownEditor, CodeBlock (Shiki)
 │   │   ├── search/               # SearchBar, SearchResults
@@ -141,7 +141,7 @@ devstash/
 │   │   └── shared/               # AppLogo, UserAvatar, EmptyState, Skeletons, TypeIcon, UpgradeGate
 │   ├── lib/
 │   │   ├── db.ts                 # Prisma client singleton
-│   │   ├── db/                   # Read queries (server-only), always scoped by userId
+│   │   ├── db/                   # Queries (server-only), always scoped by userId
 │   │   │   ├── items.ts
 │   │   │   ├── collections.ts
 │   │   │   ├── collection-types.ts  # Item types per collection, dominant type
@@ -159,7 +159,8 @@ devstash/
 │   │   ├── item-types.ts         # System type constants (name, slug, icon, color)
 │   │   ├── validations/          # Zod schemas
 │   │   │   ├── auth.ts           # Sign-in + registration schemas
-│   │   │   └── items.ts          # Item ID schema
+│   │   │   └── items.ts          # Item ID + update schemas
+│   │   ├── tags.ts               # Comma-separated text ↔ tag list
 │   │   └── utils.ts              # cn() and small helpers
 │   ├── hooks/                    # Client hooks
 │   ├── types/                    # Shared TS types
@@ -177,7 +178,7 @@ devstash/
 
 **Placement rules**
 
-- Reads → `src/lib/db/*` (server-only). Mutations → `src/actions/*` (Server Actions). External-facing endpoints (auth, uploads, webhooks, AI streaming, export) → `src/app/api/*`.
+- Reads → `src/lib/db/*` (server-only). Mutations → `src/actions/*` (Server Actions), which handle auth, validation and the result. Simple writes can stay in the action; writes that return the same data as a read go in `src/lib/db/*`. External-facing endpoints (auth, uploads, webhooks, AI streaming, export) → `src/app/api/*`.
 - Unit tests sit next to the file they cover (`src/actions/*.test.ts`, `src/lib/**/*.test.ts`) and are not listed in the tree above.
 - Do not edit `src/components/ui/*` by hand beyond small tweaks; add via the shadcn CLI.
 - Type colors/icons come from `src/lib/item-types.ts` — never hardcode them in components.

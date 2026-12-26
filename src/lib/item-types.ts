@@ -9,6 +9,8 @@ import {
   Terminal,
 } from "lucide-react";
 
+import type { ItemKind } from "@/types/items";
+
 // System types seeded by prisma/seed.ts (isSystem: true, userId: null).
 export const SYSTEM_ITEM_TYPES = [
   {
@@ -100,6 +102,23 @@ export function isProItemType(type: {
   isSystem: boolean;
 }): boolean {
   return type.isSystem && PRO_ITEM_TYPE_NAMES.includes(type.name);
+}
+
+const CODE_ITEM_TYPE_NAMES: readonly string[] = ["snippet", "command"];
+
+export interface ItemTypeFields {
+  content: boolean;
+  language: boolean;
+  url: boolean;
+}
+
+// The type-specific fields that can be edited; every item has a title, description and tags.
+export function getItemTypeFields({ contentType, typeName }: ItemKind): ItemTypeFields {
+  return {
+    content: contentType === "TEXT",
+    language: contentType === "TEXT" && CODE_ITEM_TYPE_NAMES.includes(typeName),
+    url: contentType === "URL",
+  };
 }
 
 const ITEM_TYPE_ICONS: Record<string, LucideIcon> = {
