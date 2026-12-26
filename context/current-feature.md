@@ -1,47 +1,10 @@
-# Current Feature: Item Drawer Edit Mode
+# Current Feature
 
 ## Status
 
-In Progress
-
 ## Goals
 
-**Mode toggle**
-
-- The Edit button (pencil) in the drawer's action bar switches the same drawer to edit mode inline
-- In edit mode, Save and Cancel replace the action bar
-- Cancel discards changes and returns to view mode
-- Save persists through a server action, returns to view mode and refreshes the drawer data
-- Toast on save success or error
-
-**Editable fields**
-
-- All types: title (text input, required), description (textarea, optional), tags (comma-separated text input, converted to an array on save)
-- Content (textarea): snippet, prompt, command, note
-- Language (text input): snippet, command
-- URL (text input): link
-- Display only: item type, collections, created/updated dates
-
-**Server action and data**
-
-- `updateItem(itemId, data)` in `src/actions/items.ts`: validates with Zod, gets the session via `auth()`, checks ownership, calls the query function, returns `{ success, data, error }`
-- `updateItem` query function in `src/lib/db/items.ts`: disconnects all existing tags, connects or creates the new ones, returns the updated `ItemDetail` so no second fetch is needed
-- Zod schema for the payload: `title` non-empty and trimmed; `description`, `content`, `language` string or null, optional; `url` valid URL or null, optional; `tags` array of trimmed non-empty strings
-- Content is required for text items (snippet, prompt, command, note) and URL is required for links: clearing one returns a field error and nothing is saved. The rule follows the item's stored type, not a type sent by the client
-- Zod errors are returned in the `{ success: false, error }` response so the client can show them
-- Unit tests for the server action, the new schema and the `updateItem` query function
-- Update the placement rule in `context/project-overview.md` §4 (see Decisions)
-
 ## Notes
-
-- Spec: `context/features/item-drawer-edit-spec.md`
-- No form library: controlled inputs with local state
-- Client: Save is disabled when the title is empty; the server's Zod validation is the source of truth
-- The content textarea is not a code editor yet, that comes later
-- After saving, call `router.refresh()` so the card list behind the drawer shows the changes
-- Decisions (2026-12-26):
-  - **Empty content or URL:** follow overview §6, not the spec. The spec's schema allows null for both, but null is only valid where the field doesn't apply to the item type
-  - **Where the database write goes:** follow the spec. The action handles auth, validation and the result; the write is `updateItem` in `src/lib/db/items.ts`, scoped by `userId`, so it reuses the private code that builds `ItemDetail`. Overview §4 changes to: simple writes can stay in the action, writes that return the same data as a read go in `src/lib/db`. `src/actions/profile.ts` stays as it is
 
 ## History
 
@@ -77,3 +40,4 @@ In Progress
 - **2026-12-25** — Vitest setup (completed): unit tests for server actions and utilities only, no component tests; added `vitest` 5 and raised `@types/node` from 20 to 24 (Vitest 5 doesn't accept 20); `vitest.config.mts` picks up `src/{actions,lib}/**/*.test.ts` only, reads the `@/*` alias from `tsconfig.json`, replaces `server-only` with its empty file, inlines `next-auth` (Node can't resolve its extensionless `next/server` import) and resets mocks and stubbed env variables between tests; scripts `npm test` (one run) and `npm run test:watch`; 89 tests next to the files they cover: `src/actions/auth.ts` (all except `signOutUser`), `src/actions/profile.ts`, `src/lib/rate-limit.ts`, `src/lib/auth-tokens.ts`, `src/lib/item-types.ts`, `src/lib/validations/auth.ts`; tests use mocks and don't load `.env`, so they never reach Neon, Resend or Upstash; docs: unit tests in the workflow (`context/ai-interactions.md`), a Testing section in `context/coding-standards.md`, `CLAUDE.md`, overview, the `feature` skill (review checks for tests, complete runs tests and build first) and the `code-scanner` agent. Verified: tests, lint and build pass, and six deliberate breaks in the source were each caught by a test. Not tested: the app in the browser (no app code changed). Open: no tests yet for `password-reset.ts`, `email-verification.ts`, `email.ts` and the reads in `src/lib/db`; `npm audit` reports 4 high severity issues in Prisma's own dependencies (existing, the suggested fix is Prisma 8).
 - **2026-12-25** — Sidebar-aware item grid (completed): item cards on `/items/[type]` show 1 per row from 768px to 1023px while the sidebar is open and 2 when it is collapsed; from 1024px always 2, below 768px always 1; `SidebarProvider` now renders the app shell's wrapper `div` (moved from `src/app/(app)/layout.tsx`) with `data-sidebar="open"|"collapsed"` and `group/app`, so server components can style by sidebar state with `group-data-[sidebar=…]/app`; `ItemList` (still a server component) and `items/[type]/loading.tsx` use `md:group-data-[sidebar=collapsed]/app:grid-cols-2 lg:grid-cols-2`; a container query was not used because the list is wider at 1023px with the sidebar open (719px, 1 column) than at 768px with it collapsed (656px, 2 columns); no migration, no new tests (layout only). Verified in the browser on the dev server as `demo@devstash.io`: 375, 767, 768, 1023, 1024 and 1280px with the sidebar open and collapsed, columns switch on toggle without a reload, the skeleton has the same columns as the loaded list, dashboard and profile layout at 1280px, mobile drawer opens, no console errors; tests, lint and build pass. Not tested: dark mode (no colors changed). Note: the grid classes are repeated in `ItemList` and `loading.tsx`, so change both together.
 - **2026-12-26** — Item drawer (completed): clicking an `ItemCard` on `/dashboard` or `/items/[type]` opens a right-side drawer (shadcn `Sheet`, full width on mobile, `max-w-lg` from `sm`) with type icon, title, type and language badges, action bar, description, URL or file name, content as plain text (code scrolls sideways, prose wraps), tags, collections and created/updated dates; only Copy works (content, or the URL for links, with a toast; disabled when there is nothing to copy), Favorite, Pin, Edit and Delete are display only; new `GET /api/items/[id]` (401 signed out, 404 for unknown, malformed or another user's ID, 500 on failure, `private, no-store`) calls new `getItemById` in `src/lib/db/items.ts` (scoped by `userId`), ID checked by `itemIdSchema` in new `src/lib/validations/items.ts`; `ItemDetail` and `ItemDetailResponse` in `src/types/items.ts`; new `ItemDrawerProvider` in the `(app)` layout holds the clicked card's data, so title, icon and favorite/pin state show at once while the rest loads behind a skeleton (`src/hooks/useItemDetail.ts`); the URL (`?item=<id>`) decides which item is open and is updated with `history.pushState`, so the page isn't fetched again; closing goes back in history if the drawer was opened from a card, otherwise it replaces the URL (`src/components/items/item-drawer-url.ts`); `ItemCard` is now a client component and still a real link (`onNavigate`, no prefetch), so Cmd/Ctrl-click opens a new tab; messages in the drawer for not found, signed out and failed loads (with "Try again"); overview file tree updated; no migration; 10 new tests (99 total). Verified in the browser on the dev server as `demo@devstash.io`: opens in about 85 ms with no page requests, details in 4.4s on the first load and 1.4s on a later one, closing with X, Escape, backdrop and Back, reload and new-tab links, unknown ID, retry after a 500, copy for a command and a link, dark and light mode on desktop, light mode at 375px; tests, lint and build pass. Not tested: another user's item with a second account (unit test only), file and image items (none in the demo data), the signed-out message. Open: content has no syntax highlighting or editor yet, the four display-only actions need server actions, reopening an item always fetches it again.
+- **2026-12-26** — Item drawer edit mode (completed): the Edit button in the item drawer switches the same drawer to an inline form (`src/components/items/ItemEditForm.tsx`, controlled inputs, no form library) with Save and Cancel instead of the action bar; every type has title, description and comma-separated tags, plus content (text items), language (snippets and commands) or URL (links), decided by `getItemTypeFields` in `src/lib/item-types.ts` from the item's `contentType` and type name on both client and server; type, collections and dates stay display only; Edit is disabled until the item has loaded, Save while the title is empty; new `updateItem` server action in `src/actions/items.ts` (session via `auth()` instead of `getCurrentUserId()`, so a signed-out save returns an error and keeps the edits; `updateItemSchema` in `src/lib/validations/items.ts`; ignores fields the type doesn't have; field errors for blank content on text items and a missing URL on links, as in overview §6); `updateItem` and `getItemKind` in `src/lib/db/items.ts`, scoped by `userId`: the write replaces all tags (`set: []` + `connectOrCreate`), returns the full `ItemDetail` so nothing is fetched again, and runs in a transaction with `maxWait: 10s, timeout: 20s`; after saving, a toast and `router.refresh()` for the cards; URLs must be http or https (stricter than the spec, blocks `javascript:` links); new `src/lib/tags.ts`, `TextareaField`, `DetailSection` and `ItemMetadata` (split from `ItemDetails`), shadcn `textarea`; `contentType` added to `ItemDetail`; overview §4 placement rule changed (writes that return the same data as a read go in `src/lib/db`) and file tree updated; no migration; 36 new tests (135 total). Verified in the browser on the dev server as `demo@devstash.io`: fields for snippets, prompts, commands and links, cancel, save with changed tags, card updated and changes kept after a reload, errors for blank content and bad or empty URLs, edits kept after a failed request and when signed out, Escape after cancel, save from the dashboard, 375px in dark mode; tests, lint and build pass. Not tested: notes, files and images (none in the demo data), another user's item with a second account (unit test only), the final wording of the failed request toast on screen. Notes: a save took 5–6s on the dev server; saving a pinned item moves it to the front of the pinned list, which is sorted by `updatedAt`. Open: closing the drawer while editing discards the changes without a warning, tags no longer used by any item stay in the database, Favorite, Pin and Delete are still display only.
