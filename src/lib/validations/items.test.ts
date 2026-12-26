@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import * as z from "zod";
 
-import { itemIdSchema } from "@/lib/validations/items";
+import { itemIdSchema, updateItemSchema } from "@/lib/validations/items";
 
 describe("itemIdSchema", () => {
   it("accepts a cuid", () => {
@@ -9,5 +10,63 @@ describe("itemIdSchema", () => {
 
   it.each(["", "a".repeat(65), "../users", "abc\u0000", "abc\n", "a b"])("rejects %j", (id) => {
     expect(itemIdSchema.safeParse(id).success).toBe(false);
+  });
+});
+
+describe("updateItemSchema", () => {
+  const INPUT = { title: "Title", tags: [] };
+
+  function getFieldErrors(input: unknown) {
+    const result = updateItemSchema.safeParse(input);
+    return result.success ? {} : z.flattenError(result.error).fieldErrors;
+  }
+
+  it("trims the title and rejects one with only spaces", () => {
+    expect(updateItemSchema.parse({ ...INPUT, title: "  Title " }).title).toBe("Title");
+    expect(getFieldErrors({ ...INPUT, title: "   " })).toEqual({ title: ["Title is required"] });
+  });
+
+  it("turns blank text into null", () => {
+    const input = { ...INPUT, description: " ", content: " \n", language: "" };
+    expect(updateItemSchema.parse(input)).toMatchObject({
+      description: null,
+      content: null,
+      language: null,
+    });
+  });
+
+  it("keeps the whitespace around content", () => {
+    const content = "  indented();\n";
+    expect(updateItemSchema.parse({ ...INPUT, content }).content).toBe(content);
+  });
+
+  it("leaves out fields that weren't sent", () => {
+    expect(updateItemSchema.parse(INPUT)).toEqual(INPUT);
+  });
+
+  it.each(["https://example.com/a?b=c", "http://localhost:3000", null])(
+    "accepts the URL %j",
+    (url) => {
+      expect(updateItemSchema.parse({ ...INPUT, url }).url).toBe(url);
+    },
+  );
+
+  it.each(["", "example.com", "javascript:alert(1)", "ftp://example.com"])(
+    "rejects the URL %j",
+    (url) => {
+      expect(getFieldErrors({ ...INPUT, url })).toEqual({
+        url: ["Enter a valid URL, starting with http:// or https://"],
+      });
+    },
+  );
+
+  it("trims tags, removes duplicates and rejects empty ones", () => {
+    expect(updateItemSchema.parse({ ...INPUT, tags: ["react ", "react", "ts"] }).tags).toEqual([
+      "react",
+      "ts",
+    ]);
+    expect(getFieldErrors({ ...INPUT, tags: ["react", " "] })).toEqual({
+      tags: ["Tags can't be empty"],
+    });
   });
 });

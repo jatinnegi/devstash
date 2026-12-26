@@ -3,13 +3,16 @@ import "server-only";
 import { cache } from "react";
 
 import { prisma } from "@/lib/db";
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { getItemTypeSortIndex, isProItemType } from "@/lib/item-types";
+import type { UpdateItemData } from "@/lib/validations/items";
 import type { DashboardItem } from "@/types/dashboard";
-import type { ItemDetail, ItemTypeDetails } from "@/types/items";
+import type { ItemDetail, ItemKind, ItemTypeDetails } from "@/types/items";
 import type { SidebarItemType } from "@/types/sidebar";
 
 const RECENT_ITEMS_LIMIT = 10;
+// The Neon adapter opens a WebSocket per transaction, which can take several seconds.
+const TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 20_000 };
 
 export interface ItemStats {
   items: number;
@@ -29,6 +32,7 @@ const DASHBOARD_ITEM_SELECT = {
 
 const ITEM_DETAIL_SELECT = {
   ...DASHBOARD_ITEM_SELECT,
+  contentType: true,
   content: true,
   language: true,
   url: true,
@@ -42,6 +46,7 @@ const ITEM_DETAIL_SELECT = {
 } satisfies Prisma.ItemSelect;
 
 type DashboardItemRow = Prisma.ItemGetPayload<{ select: typeof DASHBOARD_ITEM_SELECT }>;
+type ItemDetailRow = Prisma.ItemGetPayload<{ select: typeof ITEM_DETAIL_SELECT }>;
 
 function toDashboardItem(item: DashboardItemRow): DashboardItem {
   return {
@@ -53,6 +58,20 @@ function toDashboardItem(item: DashboardItemRow): DashboardItem {
     tags: item.tags.map((tag) => tag.name),
     createdAt: item.createdAt.toISOString(),
     itemType: item.itemType,
+  };
+}
+
+function toItemDetail(item: ItemDetailRow): ItemDetail {
+  return {
+    ...toDashboardItem(item),
+    itemType: item.itemType,
+    contentType: item.contentType,
+    content: item.content,
+    language: item.language,
+    url: item.url,
+    fileName: item.fileName,
+    updatedAt: item.updatedAt.toISOString(),
+    collections: item.collections.map(({ collection }) => collection),
   };
 }
 
@@ -109,20 +128,51 @@ export async function getItemById(userId: string, itemId: string): Promise<ItemD
     where: { id: itemId, userId },
     select: ITEM_DETAIL_SELECT,
   });
-  if (!item) {
-    return null;
-  }
+  return item && toItemDetail(item);
+}
 
-  return {
-    ...toDashboardItem(item),
-    itemType: item.itemType,
-    content: item.content,
-    language: item.language,
-    url: item.url,
-    fileName: item.fileName,
-    updatedAt: item.updatedAt.toISOString(),
-    collections: item.collections.map(({ collection }) => collection),
-  };
+// Null if the item doesn't exist or belongs to someone else.
+export async function getItemKind(userId: string, itemId: string): Promise<ItemKind | null> {
+  const item = await prisma.item.findFirst({
+    where: { id: itemId, userId },
+    select: { contentType: true, itemType: { select: { name: true } } },
+  });
+  return item && { contentType: item.contentType, typeName: item.itemType.name };
+}
+
+// Saves the given fields (undefined ones stay unchanged) and replaces all tags.
+// Null if the item doesn't exist or belongs to someone else.
+export async function updateItem(
+  userId: string,
+  itemId: string,
+  { tags, ...fields }: UpdateItemData,
+): Promise<ItemDetail | null> {
+  const update = prisma.item.update({
+    where: { id: itemId, userId },
+    data: {
+      ...fields,
+      tags: {
+        set: [],
+        connectOrCreate: tags.map((name) => ({
+          where: { userId_name: { userId, name } },
+          create: { userId, name },
+        })),
+      },
+    },
+    select: ITEM_DETAIL_SELECT,
+  });
+
+  try {
+    // One query, but its tag writes need a transaction, and only `$transaction` can extend
+    // Prisma's default time limits.
+    const [item] = await prisma.$transaction([update], TRANSACTION_OPTIONS);
+    return toItemDetail(item);
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      return null;
+    }
+    throw error;
+  }
 }
 
 // Item types available to the user (system types + their own), each with the

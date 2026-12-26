@@ -1,3 +1,4 @@
+import type { ContentType } from "@/generated/prisma/client";
 import type { DashboardItem } from "@/types/dashboard";
 
 export interface ItemTypeDetails {
@@ -13,8 +14,15 @@ export interface ItemCollectionSummary {
   name: string;
 }
 
+// What decides which fields an item has.
+export interface ItemKind {
+  contentType: ContentType;
+  typeName: string;
+}
+
 export interface ItemDetail extends DashboardItem {
   itemType: ItemTypeDetails;
+  contentType: ContentType;
   content: string | null;
   language: string | null;
   url: string | null;

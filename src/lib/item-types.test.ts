@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   getItemTypeClasses,
+  getItemTypeFields,
   getItemTypeIcon,
   getItemTypeLabel,
   getItemTypeSortIndex,
@@ -31,6 +32,25 @@ describe("getItemTypeSortIndex", () => {
 describe("getItemTypeLabel", () => {
   it("capitalizes the slug", () => {
     expect(getItemTypeLabel("snippets")).toBe("Snippets");
+  });
+});
+
+describe("getItemTypeFields", () => {
+  it("gives every system type its own fields", () => {
+    const fields = SYSTEM_ITEM_TYPES.map(({ name, contentType }) => {
+      const enabled = Object.entries(getItemTypeFields({ typeName: name, contentType }));
+      return [name, enabled.filter(([, shown]) => shown).map(([field]) => field)];
+    });
+
+    expect(Object.fromEntries(fields)).toEqual({
+      snippet: ["content", "language"],
+      prompt: ["content"],
+      command: ["content", "language"],
+      note: ["content"],
+      link: ["url"],
+      file: [],
+      image: [],
+    });
   });
 });
 

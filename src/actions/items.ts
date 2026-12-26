@@ -1,0 +1,92 @@
+"use server";
+
+import * as z from "zod";
+
+import { auth } from "@/auth";
+import { getItemKind, updateItem as updateItemInDb } from "@/lib/db/items";
+import { getItemTypeFields } from "@/lib/item-types";
+import {
+  itemIdSchema,
+  updateItemSchema,
+  type UpdateItemData,
+  type UpdateItemInput,
+} from "@/lib/validations/items";
+import type { ItemDetail, ItemKind } from "@/types/items";
+
+export type UpdateItemFieldErrors = Partial<Record<keyof UpdateItemInput, string[]>>;
+
+export type UpdateItemResult =
+  | { success: true; data: ItemDetail }
+  | { success: false; error: string; fieldErrors?: UpdateItemFieldErrors };
+
+const NOT_FOUND: UpdateItemResult = {
+  success: false,
+  error: "Item not found. It may have been deleted.",
+};
+
+function invalidFields(fieldErrors: UpdateItemFieldErrors): UpdateItemResult {
+  return { success: false, error: "Check the highlighted fields.", fieldErrors };
+}
+
+// Text items must keep their content and links their URL.
+function getMissingFieldErrors(kind: ItemKind, data: UpdateItemData): UpdateItemFieldErrors | null {
+  const fields = getItemTypeFields(kind);
+  if (fields.content && data.content === null) {
+    return { content: ["Content is required"] };
+  }
+  if (fields.url && data.url === null) {
+    return { url: ["URL is required"] };
+  }
+  return null;
+}
+
+// Drops fields the item's type doesn't have, so they stay unchanged.
+function pickTypeFields(kind: ItemKind, data: UpdateItemData): UpdateItemData {
+  const fields = getItemTypeFields(kind);
+  return {
+    title: data.title,
+    description: data.description,
+    tags: data.tags,
+    content: fields.content ? data.content : undefined,
+    language: fields.language ? data.language : undefined,
+    url: fields.url ? data.url : undefined,
+  };
+}
+
+export async function updateItem(
+  itemId: string,
+  input: UpdateItemInput,
+): Promise<UpdateItemResult> {
+  // Not `getCurrentUserId()`, which redirects to the sign-in page and would lose the edits.
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) {
+    return { success: false, error: "You're signed out. Sign in again to save your changes." };
+  }
+
+  const parsedId = itemIdSchema.safeParse(itemId);
+  if (!parsedId.success) {
+    return NOT_FOUND;
+  }
+  const parsed = updateItemSchema.safeParse(input);
+  if (!parsed.success) {
+    return invalidFields(z.flattenError(parsed.error).fieldErrors);
+  }
+
+  try {
+    const kind = await getItemKind(userId, parsedId.data);
+    if (!kind) {
+      return NOT_FOUND;
+    }
+    const missing = getMissingFieldErrors(kind, parsed.data);
+    if (missing) {
+      return invalidFields(missing);
+    }
+
+    const item = await updateItemInDb(userId, parsedId.data, pickTypeFields(kind, parsed.data));
+    return item ? { success: true, data: item } : NOT_FOUND;
+  } catch (error) {
+    console.error("Updating the item failed", error);
+    return { success: false, error: "Could not save your changes. Please try again." };
+  }
+}

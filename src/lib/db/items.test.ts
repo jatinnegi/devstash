@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db";
-import { getItemById } from "@/lib/db/items";
+import { Prisma } from "@/generated/prisma/client";
+import { getItemById, getItemKind, updateItem } from "@/lib/db/items";
 
-vi.mock("@/lib/db", () => ({ prisma: { item: { findFirst: vi.fn() } } }));
+vi.mock("@/lib/db", () => ({
+  prisma: { item: { findFirst: vi.fn(), update: vi.fn() }, $transaction: vi.fn() },
+}));
 
 const findFirst = vi.mocked(prisma.item.findFirst);
+const transaction = vi.mocked(prisma.$transaction);
 
 const ITEM_TYPE = { id: "type1", name: "snippet", slug: "snippets", icon: "Code", color: "#3b82f6" };
 
@@ -15,6 +19,7 @@ const ITEM_ROW = {
   description: null,
   isFavorite: true,
   isPinned: false,
+  contentType: "TEXT",
   createdAt: new Date("2026-01-15T10:00:00Z"),
   updatedAt: new Date("2026-01-16T10:00:00Z"),
   content: "const a = 1;",
@@ -53,6 +58,7 @@ describe("getItemById", () => {
       description: "",
       isFavorite: true,
       isPinned: false,
+      contentType: "TEXT",
       createdAt: "2026-01-15T10:00:00.000Z",
       updatedAt: "2026-01-16T10:00:00.000Z",
       content: "const a = 1;",
@@ -63,5 +69,80 @@ describe("getItemById", () => {
       tags: ["auth", "react"],
       collections: [{ id: "col1", name: "React Patterns" }],
     });
+  });
+});
+
+describe("getItemKind", () => {
+  it("reads the kind from the user's own item", async () => {
+    findFirst.mockResolvedValue({ contentType: "TEXT", itemType: { name: "snippet" } } as never);
+
+    expect(await getItemKind("user1", "item1")).toEqual({
+      contentType: "TEXT",
+      typeName: "snippet",
+    });
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "item1", userId: "user1" } }),
+    );
+  });
+
+  it("returns null when nothing is found", async () => {
+    findFirst.mockResolvedValue(null);
+
+    expect(await getItemKind("user1", "item1")).toBeNull();
+  });
+});
+
+describe("updateItem", () => {
+  const DATA = { title: "New title", description: null, tags: ["react", "new"] };
+
+  beforeEach(() => {
+    transaction.mockResolvedValue([ITEM_ROW] as never);
+  });
+
+  it("only updates the user's own item and replaces its tags with the user's tags", async () => {
+    await updateItem("user1", "item1", DATA);
+
+    expect(prisma.item.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "item1", userId: "user1" },
+        data: {
+          title: "New title",
+          description: null,
+          tags: {
+            set: [],
+            connectOrCreate: [
+              {
+                where: { userId_name: { userId: "user1", name: "react" } },
+                create: { userId: "user1", name: "react" },
+              },
+              {
+                where: { userId_name: { userId: "user1", name: "new" } },
+                create: { userId: "user1", name: "new" },
+              },
+            ],
+          },
+        },
+      }),
+    );
+  });
+
+  it("returns the updated item in the same shape as getItemById", async () => {
+    findFirst.mockResolvedValue(ITEM_ROW as never);
+
+    expect(await updateItem("user1", "item1", DATA)).toEqual(await getItemById("user1", "item1"));
+  });
+
+  it("returns null when the item doesn't exist or belongs to someone else", async () => {
+    transaction.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError("Not found", { code: "P2025", clientVersion: "7" }),
+    );
+
+    expect(await updateItem("user1", "item1", DATA)).toBeNull();
+  });
+
+  it("passes other database errors on", async () => {
+    transaction.mockRejectedValue(new Error("database down"));
+
+    await expect(updateItem("user1", "item1", DATA)).rejects.toThrow("database down");
   });
 });
