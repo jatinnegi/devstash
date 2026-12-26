@@ -115,6 +115,7 @@ devstash/
 │   │   │   ├── auth/[...nextauth]/route.ts
 │   │   │   ├── auth/register/route.ts       # Email/password registration (sends verification email)
 │   │   │   ├── auth/verify-email/route.ts   # Email verification link target
+│   │   │   ├── items/[id]/route.ts          # Full item for the drawer
 │   │   │   ├── upload/route.ts              # R2 presigned URLs
 │   │   │   ├── ai/[action]/route.ts         # tag | summary | explain | optimize
 │   │   │   ├── export/route.ts              # JSON / ZIP export
@@ -157,7 +158,8 @@ devstash/
 │   │   ├── rate-limit.ts         # Upstash rate limits per IP and per account
 │   │   ├── item-types.ts         # System type constants (name, slug, icon, color)
 │   │   ├── validations/          # Zod schemas
-│   │   │   └── auth.ts           # Sign-in + registration schemas
+│   │   │   ├── auth.ts           # Sign-in + registration schemas
+│   │   │   └── items.ts          # Item ID schema
 │   │   └── utils.ts              # cn() and small helpers
 │   ├── hooks/                    # Client hooks
 │   ├── types/                    # Shared TS types

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { ItemDrawerProvider } from "@/components/items/ItemDrawerProvider";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { SidebarProvider } from "@/components/layout/SidebarProvider";
 import { SidebarSkeleton } from "@/components/layout/SidebarSkeleton";
@@ -15,7 +16,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
-          <main className="flex-1 overflow-y-auto p-6">{children}</main>
+          <main className="flex-1 overflow-y-auto p-6">
+            <ItemDrawerProvider>{children}</ItemDrawerProvider>
+          </main>
         </div>
       </SidebarProvider>
     </TooltipProvider>

@@ -1,6 +1,9 @@
+"use client";
+
 import { Pin, Star } from "lucide-react";
 import Link from "next/link";
 
+import { useItemDrawer } from "@/components/items/ItemDrawerProvider";
 import { Badge } from "@/components/ui/badge";
 import { TypeIcon } from "@/components/shared/TypeIcon";
 import { Card } from "@/components/ui/card";
@@ -19,10 +22,20 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
 });
 
 export function ItemCard({ item }: ItemCardProps) {
+  const { openItem } = useItemDrawer();
   const typeClasses = getItemTypeClasses(item.itemType?.name ?? "");
 
   return (
-    <Link href={{ query: { item: item.id } }} scroll={false} className="group rounded-xl outline-none">
+    // A real link, so the item can also be opened in a new tab.
+    <Link
+      href={{ query: { item: item.id } }}
+      prefetch={false}
+      onNavigate={(event) => {
+        event.preventDefault();
+        openItem(item);
+      }}
+      className="group rounded-xl outline-none"
+    >
       <Card
         className={cn(
           "h-full flex-row items-start gap-4 border-l-2 px-5 transition-colors group-hover:bg-accent/40 group-focus-visible:ring-2 group-focus-visible:ring-ring",

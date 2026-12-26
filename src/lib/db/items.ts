@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { getItemTypeSortIndex, isProItemType } from "@/lib/item-types";
 import type { DashboardItem } from "@/types/dashboard";
-import type { ItemTypeDetails } from "@/types/items";
+import type { ItemDetail, ItemTypeDetails } from "@/types/items";
 import type { SidebarItemType } from "@/types/sidebar";
 
 const RECENT_ITEMS_LIMIT = 10;
@@ -25,6 +25,20 @@ const DASHBOARD_ITEM_SELECT = {
   createdAt: true,
   itemType: { select: { id: true, name: true, icon: true, color: true } },
   tags: { select: { name: true }, orderBy: { name: "asc" } },
+} satisfies Prisma.ItemSelect;
+
+const ITEM_DETAIL_SELECT = {
+  ...DASHBOARD_ITEM_SELECT,
+  content: true,
+  language: true,
+  url: true,
+  fileName: true,
+  updatedAt: true,
+  itemType: { select: { id: true, name: true, slug: true, icon: true, color: true } },
+  collections: {
+    select: { collection: { select: { id: true, name: true } } },
+    orderBy: { collection: { name: "asc" } },
+  },
 } satisfies Prisma.ItemSelect;
 
 type DashboardItemRow = Prisma.ItemGetPayload<{ select: typeof DASHBOARD_ITEM_SELECT }>;
@@ -87,6 +101,28 @@ export async function getItemsByType(
     select: DASHBOARD_ITEM_SELECT,
   });
   return items.map(toDashboardItem);
+}
+
+// Everything the item drawer shows; null if the item doesn't exist or belongs to someone else.
+export async function getItemById(userId: string, itemId: string): Promise<ItemDetail | null> {
+  const item = await prisma.item.findFirst({
+    where: { id: itemId, userId },
+    select: ITEM_DETAIL_SELECT,
+  });
+  if (!item) {
+    return null;
+  }
+
+  return {
+    ...toDashboardItem(item),
+    itemType: item.itemType,
+    content: item.content,
+    language: item.language,
+    url: item.url,
+    fileName: item.fileName,
+    updatedAt: item.updatedAt.toISOString(),
+    collections: item.collections.map(({ collection }) => collection),
+  };
 }
 
 // Item types available to the user (system types + their own), each with the
