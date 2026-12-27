@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as z from "zod";
 
-import { itemIdSchema, updateItemSchema } from "@/lib/validations/items";
+import { createItemSchema, itemIdSchema, updateItemSchema } from "@/lib/validations/items";
 
 describe("itemIdSchema", () => {
   it("accepts a cuid", () => {
@@ -10,6 +10,19 @@ describe("itemIdSchema", () => {
 
   it.each(["", "a".repeat(65), "../users", "abc\u0000", "abc\n", "a b"])("rejects %j", (id) => {
     expect(itemIdSchema.safeParse(id).success).toBe(false);
+  });
+});
+
+describe("createItemSchema", () => {
+  it.each(["snippet", "prompt", "command", "note", "link"])("accepts the type %s", (type) => {
+    expect(createItemSchema.safeParse({ type, title: "Title", tags: [] }).success).toBe(true);
+  });
+
+  it.each(["file", "image", "custom", undefined])("rejects the type %s", (type) => {
+    const result = createItemSchema.safeParse({ type, title: "Title", tags: [] });
+    expect(result.error && z.flattenError(result.error).fieldErrors).toEqual({
+      type: ["Choose a type"],
+    });
   });
 });
 

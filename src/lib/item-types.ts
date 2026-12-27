@@ -71,6 +71,14 @@ export const SYSTEM_ITEM_TYPES = [
   },
 ] as const;
 
+type SystemItemType = (typeof SYSTEM_ITEM_TYPES)[number];
+export type CreatableItemType = Exclude<SystemItemType, { contentType: "FILE" }>;
+
+// Types that can be created from a form. Files and images need an upload.
+export const CREATABLE_ITEM_TYPES = SYSTEM_ITEM_TYPES.filter(
+  (type): type is CreatableItemType => type.contentType !== "FILE",
+);
+
 // Display order of item types in the sidebar. Unknown (custom) types go last.
 const ITEM_TYPE_DISPLAY_ORDER = [
   "snippet",

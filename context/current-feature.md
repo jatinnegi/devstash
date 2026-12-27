@@ -1,10 +1,31 @@
-# Current Feature
+# Current Feature: Item Create
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- The "New Item" button in the top bar opens a modal dialog (shadcn `Dialog`) for adding an item
+- Type selector with snippet, prompt, command, note and link
+- Fields follow the selected type:
+  - All types: title (required), description, tags
+  - Snippet and command: content, language
+  - Prompt and note: content
+  - Link: URL (required)
+- `createItem` server action with Zod validation
+- `createItem` query function in `src/lib/db/items.ts`
+- On success: toast, close the dialog and refresh the page
+
 ## Notes
+
+- Spec: `context/features/item-create-spec.md`
+- File and image types are not in the selector (they need uploads)
+- Reuse from edit mode where it fits: `getItemTypeFields` in `src/lib/item-types.ts`, the field rules in `src/lib/validations/items.ts`, `src/lib/tags.ts` and the form field components
+- The item is saved with the session `userId`; the server looks up the system type and sets `contentType` from it
+- Unit tests for the server action and validation (no component tests)
+- Content is required for text items, as in overview §6 and edit mode (the spec doesn't say)
+- Overview §5.1 says items are created in a drawer; the spec uses a dialog, so the overview needs updating (§5.1 and the §9 layout)
 
 ## History
 

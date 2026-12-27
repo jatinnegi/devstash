@@ -125,7 +125,7 @@ devstash/
 │   ├── actions/                  # Server Actions (mutations)
 │   │   ├── auth.ts               # Sign in (credentials, GitHub), sign out, password reset
 │   │   ├── profile.ts            # Change password, delete account
-│   │   ├── items.ts              # Update or delete an item
+│   │   ├── items.ts              # Create, update or delete an item
 │   │   ├── collections.ts
 │   │   └── tags.ts
 │   ├── components/
@@ -133,7 +133,7 @@ devstash/
 │   │   ├── auth/                 # SignInForm, RegisterForm, GitHubSignInButton
 │   │   ├── layout/               # AppSidebar, Sidebar, TopBar, ThemeToggle
 │   │   ├── dashboard/            # StatsCards, CollectionCard, DashboardSection
-│   │   ├── items/                # ItemCard, ItemDrawer, ItemEditForm, ItemList
+│   │   ├── items/                # ItemCard, ItemDrawer, ItemEditForm, ItemList, NewItemDialog
 │   │   ├── collections/          # CollectionCard, CollectionGrid, CollectionPicker
 │   │   ├── editor/               # MarkdownEditor, CodeBlock (Shiki)
 │   │   ├── search/               # SearchBar, SearchResults
@@ -159,7 +159,7 @@ devstash/
 │   │   ├── item-types.ts         # System type constants (name, slug, icon, color)
 │   │   ├── validations/          # Zod schemas
 │   │   │   ├── auth.ts           # Sign-in + registration schemas
-│   │   │   └── items.ts          # Item ID + update schemas
+│   │   │   └── items.ts          # Item ID, create + update schemas
 │   │   ├── tags.ts               # Comma-separated text ↔ tag list
 │   │   └── utils.ts              # cn() and small helpers
 │   ├── hooks/                    # Client hooks
@@ -201,7 +201,8 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 | file    | `/items/files`    | FILE         | `File`       | `#6b7280` gray    | Pro  |
 | image   | `/items/images`   | FILE         | `Image`      | `#ec4899` pink    | Pro  |
 
-- Items are viewed and created in a **drawer**, not a separate page. Use a search param (`?item=<id>`) so drawers are deep-linkable.
+- Items are viewed and edited in a **drawer**, not a separate page. Use a search param (`?item=<id>`) so drawers are deep-linkable.
+- Items are created in a **dialog**, opened with the "New Item" button in the top bar.
 - TEXT types use a Markdown editor; code gets syntax highlighting and an optional `language`.
 
 ### 5.2 Collections
@@ -585,7 +586,7 @@ All limit checks happen **server-side** through `src/lib/plan.ts`.
 │ Sidebar      │ Main                                  │ Drawer   │
 │ (collapsible)│ Collection cards (border = main type) │ (item    │
 │ • Types      │ Item cards (border = type color)      │  view /  │
-│ • Latest     │                                       │  create) │
+│ • Latest     │                                       │  edit)   │
 │   collections│                                       │          │
 └──────────────┴───────────────────────────────────────┴──────────┘
 ```

@@ -1,5 +1,7 @@
 import * as z from "zod";
 
+import { CREATABLE_ITEM_TYPES } from "@/lib/item-types";
+
 // Item IDs are cuids: letters and digits only.
 export const itemIdSchema = z.string().regex(/^[a-z0-9]{1,64}$/i);
 
@@ -40,5 +42,14 @@ export const updateItemSchema = z.object({
     .transform((tags) => [...new Set(tags)]),
 });
 
+// The same rules as for editing. Fields left out are saved as empty.
+export const createItemSchema = updateItemSchema.extend({
+  type: z.enum(
+    CREATABLE_ITEM_TYPES.map((type) => type.name),
+    { error: "Choose a type" },
+  ),
+});
+
+export type CreateItemInput = z.input<typeof createItemSchema>;
 export type UpdateItemInput = z.input<typeof updateItemSchema>;
 export type UpdateItemData = z.output<typeof updateItemSchema>;

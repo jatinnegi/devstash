@@ -4,17 +4,29 @@ import * as z from "zod";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { getItemKind, updateItem as updateItemInDb } from "@/lib/db/items";
-import { getItemTypeFields } from "@/lib/item-types";
 import {
+  createItem as createItemInDb,
+  getItemKind,
+  updateItem as updateItemInDb,
+} from "@/lib/db/items";
+import { CREATABLE_ITEM_TYPES, getItemTypeFields } from "@/lib/item-types";
+import {
+  createItemSchema,
   itemIdSchema,
   updateItemSchema,
+  type CreateItemInput,
   type UpdateItemData,
   type UpdateItemInput,
 } from "@/lib/validations/items";
 import type { ItemDetail, ItemKind } from "@/types/items";
 
 export type UpdateItemFieldErrors = Partial<Record<keyof UpdateItemInput, string[]>>;
+
+export type CreateItemFieldErrors = Partial<Record<keyof CreateItemInput, string[]>>;
+
+export type CreateItemResult =
+  | { success: true; data: ItemDetail }
+  | { success: false; error: string; fieldErrors?: CreateItemFieldErrors };
 
 export type UpdateItemResult =
   | { success: true; data: ItemDetail }
@@ -29,11 +41,11 @@ const NOT_FOUND = {
   error: "Item not found. It may have been deleted.",
 } as const;
 
-function invalidFields(fieldErrors: UpdateItemFieldErrors): UpdateItemResult {
-  return { success: false, error: "Check the highlighted fields.", fieldErrors };
+function invalidFields<T>(fieldErrors: T) {
+  return { success: false, error: "Check the highlighted fields.", fieldErrors } as const;
 }
 
-// Text items must keep their content and links their URL.
+// Text items must have content and links a URL.
 function getMissingFieldErrors(kind: ItemKind, data: UpdateItemData): UpdateItemFieldErrors | null {
   const fields = getItemTypeFields(kind);
   if (fields.content && data.content === null) {
@@ -56,6 +68,37 @@ function pickTypeFields(kind: ItemKind, data: UpdateItemData): UpdateItemData {
     language: fields.language ? data.language : undefined,
     url: fields.url ? data.url : undefined,
   };
+}
+
+export async function createItem(input: CreateItemInput): Promise<CreateItemResult> {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) {
+    return { success: false, error: "You're signed out. Sign in again to create this item." };
+  }
+
+  const parsed = createItemSchema.safeParse(input);
+  if (!parsed.success) {
+    return invalidFields(z.flattenError(parsed.error).fieldErrors);
+  }
+  const { type, content = null, url = null, ...rest } = parsed.data;
+  const data = { ...rest, content, url };
+
+  try {
+    // The schema only accepts the names in this list.
+    const { contentType } = CREATABLE_ITEM_TYPES.find(({ name }) => name === type)!;
+    const kind = { contentType, typeName: type };
+    const missing = getMissingFieldErrors(kind, data);
+    if (missing) {
+      return invalidFields(missing);
+    }
+
+    const item = await createItemInDb(userId, kind, pickTypeFields(kind, data));
+    return { success: true, data: item };
+  } catch (error) {
+    console.error("Creating the item failed", error);
+    return { success: false, error: "Could not create the item. Please try again." };
+  }
 }
 
 export async function updateItem(

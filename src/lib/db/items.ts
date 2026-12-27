@@ -140,6 +140,39 @@ export async function getItemKind(userId: string, itemId: string): Promise<ItemK
   return item && { contentType: item.contentType, typeName: item.itemType.name };
 }
 
+// Links the item to the user's tags with these names, creating the missing ones.
+function connectTags(userId: string, names: string[]) {
+  return names.map((name) => ({
+    where: { userId_name: { userId, name } },
+    create: { userId, name },
+  }));
+}
+
+// Creates an item of a system type.
+export async function createItem(
+  userId: string,
+  { contentType, typeName }: ItemKind,
+  { tags, ...fields }: UpdateItemData,
+): Promise<ItemDetail> {
+  const itemType = await prisma.itemType.findFirstOrThrow({
+    where: { name: typeName, isSystem: true },
+    select: { id: true },
+  });
+  const create = prisma.item.create({
+    data: {
+      ...fields,
+      contentType,
+      userId,
+      itemTypeId: itemType.id,
+      tags: { connectOrCreate: connectTags(userId, tags) },
+    },
+    select: ITEM_DETAIL_SELECT,
+  });
+  // In a transaction for its time limits, as in `updateItem`.
+  const [item] = await prisma.$transaction([create], TRANSACTION_OPTIONS);
+  return toItemDetail(item);
+}
+
 // Saves the given fields (undefined ones stay unchanged) and replaces all tags.
 // Null if the item doesn't exist or belongs to someone else.
 export async function updateItem(
@@ -153,10 +186,7 @@ export async function updateItem(
       ...fields,
       tags: {
         set: [],
-        connectOrCreate: tags.map((name) => ({
-          where: { userId_name: { userId, name } },
-          create: { userId, name },
-        })),
+        connectOrCreate: connectTags(userId, tags),
       },
     },
     select: ITEM_DETAIL_SELECT,

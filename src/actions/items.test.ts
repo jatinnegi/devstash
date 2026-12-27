@@ -1,13 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { deleteItem, updateItem } from "@/actions/items";
+import { createItem, deleteItem, updateItem } from "@/actions/items";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { getItemKind, updateItem as updateItemInDb } from "@/lib/db/items";
+import {
+  createItem as createItemInDb,
+  getItemKind,
+  updateItem as updateItemInDb,
+} from "@/lib/db/items";
 
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/db", () => ({ prisma: { item: { deleteMany: vi.fn() } } }));
-vi.mock("@/lib/db/items", () => ({ getItemKind: vi.fn(), updateItem: vi.fn() }));
+vi.mock("@/lib/db/items", () => ({
+  createItem: vi.fn(),
+  getItemKind: vi.fn(),
+  updateItem: vi.fn(),
+}));
 
 const USER_ID = "user1";
 const ITEM_ID = "item1";
@@ -31,8 +39,82 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   mockSession({ user: { id: USER_ID } });
   vi.mocked(getItemKind).mockResolvedValue({ contentType: "TEXT", typeName: "snippet" });
+  vi.mocked(createItemInDb).mockResolvedValue(ITEM as never);
   vi.mocked(updateItemInDb).mockResolvedValue(ITEM as never);
   vi.mocked(prisma.item.deleteMany).mockResolvedValue({ count: 1 });
+});
+
+describe("createItem", () => {
+  it("creates the item for the signed-in user and returns it", async () => {
+    expect(await createItem({ ...INPUT, type: "snippet" })).toEqual({ success: true, data: ITEM });
+    expect(createItemInDb).toHaveBeenCalledExactlyOnceWith(
+      USER_ID,
+      { contentType: "TEXT", typeName: "snippet" },
+      {
+        title: "Title",
+        description: null,
+        content: "const a = 1;",
+        language: "typescript",
+        url: undefined,
+        tags: ["react"],
+      },
+    );
+  });
+
+  it.each([
+    ["snippet", "TEXT", { content: INPUT.content, language: INPUT.language, url: undefined }],
+    ["command", "TEXT", { content: INPUT.content, language: INPUT.language, url: undefined }],
+    ["prompt", "TEXT", { content: INPUT.content, language: undefined, url: undefined }],
+    ["note", "TEXT", { content: INPUT.content, language: undefined, url: undefined }],
+    ["link", "URL", { content: undefined, language: undefined, url: INPUT.url }],
+  ] as const)("only saves the fields of a %s", async (type, contentType, saved) => {
+    await createItem({ ...INPUT, type });
+
+    const [, kind, data] = vi.mocked(createItemInDb).mock.calls[0];
+    expect(kind).toEqual({ contentType, typeName: type });
+    expect(data).toMatchObject(saved);
+  });
+
+  it("rejects a signed-out user without touching the database", async () => {
+    mockSession(null);
+
+    expect(await createItem({ ...INPUT, type: "snippet" })).toEqual({
+      success: false,
+      error: "You're signed out. Sign in again to create this item.",
+    });
+    expect(createItemInDb).not.toHaveBeenCalled();
+  });
+
+  it("returns field errors for invalid input", async () => {
+    expect(await createItem({ ...INPUT, type: "file" as never, title: " " })).toEqual({
+      success: false,
+      error: "Check the highlighted fields.",
+      fieldErrors: { type: ["Choose a type"], title: ["Title is required"] },
+    });
+    expect(createItemInDb).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["snippet", { content: " " }, { content: ["Content is required"] }],
+    ["note", {}, { content: ["Content is required"] }],
+    ["link", { url: null }, { url: ["URL is required"] }],
+    ["link", {}, { url: ["URL is required"] }],
+  ] as const)("rejects a %s with %j", async (type, input, fieldErrors) => {
+    expect(await createItem({ type, title: "Title", tags: [], ...input })).toMatchObject({
+      success: false,
+      fieldErrors,
+    });
+    expect(createItemInDb).not.toHaveBeenCalled();
+  });
+
+  it("returns an error when creating fails", async () => {
+    vi.mocked(createItemInDb).mockRejectedValue(new Error("database down"));
+
+    expect(await createItem({ ...INPUT, type: "snippet" })).toEqual({
+      success: false,
+      error: "Could not create the item. Please try again.",
+    });
+  });
 });
 
 describe("updateItem", () => {
