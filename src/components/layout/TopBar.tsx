@@ -1,5 +1,6 @@
-import { FolderPlus, Plus, Search } from "lucide-react";
+import { FolderPlus, Search } from "lucide-react";
 
+import { NewItemDialog } from "@/components/items/NewItemDialog";
 import { SidebarToggle } from "@/components/layout/SidebarToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,10 +30,7 @@ export function TopBar() {
           <FolderPlus />
           <span className="hidden lg:inline">New Collection</span>
         </Button>
-        <Button size="lg" aria-label="New Item">
-          <Plus />
-          <span className="hidden sm:inline">New Item</span>
-        </Button>
+        <NewItemDialog />
       </div>
     </header>
   );

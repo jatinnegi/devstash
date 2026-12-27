@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
-import { getItemById, getItemKind, updateItem } from "@/lib/db/items";
+import { createItem, getItemById, getItemKind, updateItem } from "@/lib/db/items";
 
 vi.mock("@/lib/db", () => ({
-  prisma: { item: { findFirst: vi.fn(), update: vi.fn() }, $transaction: vi.fn() },
+  prisma: {
+    item: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+    itemType: { findFirstOrThrow: vi.fn() },
+    $transaction: vi.fn(),
+  },
 }));
 
 const findFirst = vi.mocked(prisma.item.findFirst);
@@ -89,6 +93,58 @@ describe("getItemKind", () => {
     findFirst.mockResolvedValue(null);
 
     expect(await getItemKind("user1", "item1")).toBeNull();
+  });
+});
+
+describe("createItem", () => {
+  const KIND = { contentType: "TEXT", typeName: "snippet" } as const;
+  const DATA = { title: "Title", description: null, content: "const a = 1;", tags: ["react"] };
+  const findType = vi.mocked(prisma.itemType.findFirstOrThrow);
+
+  beforeEach(() => {
+    findType.mockResolvedValue({ id: "type1" } as never);
+    transaction.mockResolvedValue([ITEM_ROW] as never);
+  });
+
+  it("creates the item for the user, with the system type and the user's tags", async () => {
+    await createItem("user1", KIND, DATA);
+
+    expect(findType).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { name: "snippet", isSystem: true } }),
+    );
+    expect(prisma.item.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          title: "Title",
+          description: null,
+          content: "const a = 1;",
+          contentType: "TEXT",
+          userId: "user1",
+          itemTypeId: "type1",
+          tags: {
+            connectOrCreate: [
+              {
+                where: { userId_name: { userId: "user1", name: "react" } },
+                create: { userId: "user1", name: "react" },
+              },
+            ],
+          },
+        },
+      }),
+    );
+  });
+
+  it("returns the new item in the same shape as getItemById", async () => {
+    findFirst.mockResolvedValue(ITEM_ROW as never);
+
+    expect(await createItem("user1", KIND, DATA)).toEqual(await getItemById("user1", "item1"));
+  });
+
+  it("creates nothing when the system type is missing", async () => {
+    findType.mockRejectedValue(new Error("No record found"));
+
+    await expect(createItem("user1", KIND, DATA)).rejects.toThrow("No record found");
+    expect(prisma.item.create).not.toHaveBeenCalled();
   });
 });
 
