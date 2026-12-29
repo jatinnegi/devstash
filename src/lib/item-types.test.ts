@@ -2,12 +2,12 @@ import { File, Terminal } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
 import {
-  getCreatableItemType,
   getItemTypeClasses,
   getItemTypeFields,
   getItemTypeIcon,
   getItemTypeLabel,
   getItemTypeSortIndex,
+  getSystemItemType,
   isProItemType,
   SYSTEM_ITEM_TYPES,
 } from "@/lib/item-types";
@@ -36,19 +36,21 @@ describe("getItemTypeLabel", () => {
   });
 });
 
-describe("getCreatableItemType", () => {
+describe("getSystemItemType", () => {
   it.each([
     ["snippets", "snippet"],
     ["prompts", "prompt"],
     ["commands", "command"],
     ["notes", "note"],
     ["links", "link"],
+    ["files", "file"],
+    ["images", "image"],
   ])("finds the type of /items/%s", (slug, name) => {
-    expect(getCreatableItemType(slug)?.name).toBe(name);
+    expect(getSystemItemType(slug)?.name).toBe(name);
   });
 
-  it.each(["files", "images", "my-snippets", "snippet"])("has no type for /items/%s", (slug) => {
-    expect(getCreatableItemType(slug)).toBeUndefined();
+  it.each(["my-snippets", "snippet"])("has no type for /items/%s", (slug) => {
+    expect(getSystemItemType(slug)).toBeUndefined();
   });
 });
 
@@ -65,8 +67,8 @@ describe("getItemTypeFields", () => {
       command: ["content", "language"],
       note: ["content"],
       link: ["url"],
-      file: [],
-      image: [],
+      file: ["file"],
+      image: ["file"],
     });
   });
 });

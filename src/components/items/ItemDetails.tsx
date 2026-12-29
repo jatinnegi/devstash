@@ -3,6 +3,9 @@ import { Tag } from "lucide-react";
 import { CodeEditor } from "@/components/editor/CodeEditor";
 import { MarkdownEditor } from "@/components/editor/MarkdownEditor";
 import { DetailSection } from "@/components/items/DetailSection";
+import { FileInfo } from "@/components/items/FileInfo";
+import { ImagePreview } from "@/components/items/ImagePreview";
+import { getItemFileUrl } from "@/components/items/item-file-url";
 import { ItemMetadata } from "@/components/items/ItemMetadata";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -37,7 +40,10 @@ export function ItemDetails({ item }: { item: ItemDetail }) {
       )}
       {item.fileName && (
         <DetailSection title="File">
-          <p className="break-all">{item.fileName}</p>
+          {item.itemType.name === "image" && (
+            <ImagePreview src={getItemFileUrl(item.id)} alt={item.title} />
+          )}
+          <FileInfo name={item.fileName} size={item.fileSize} />
         </DetailSection>
       )}
       {item.content && (

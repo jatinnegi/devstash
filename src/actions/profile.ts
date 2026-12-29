@@ -7,6 +7,7 @@ import { signOut } from "@/auth";
 import { PASSWORD_RESET_PREFIX } from "@/lib/auth-tokens";
 import { prisma } from "@/lib/db";
 import { getCurrentUserId } from "@/lib/db/user";
+import { deleteAllUserFiles } from "@/lib/r2";
 import { checkRateLimit, getRateLimitMessage, getRetryAfterSeconds } from "@/lib/rate-limit";
 import { changePasswordSchema, type ChangePasswordInput } from "@/lib/validations/auth";
 
@@ -82,8 +83,8 @@ export async function changePassword(
   await signOut({ redirectTo: "/sign-in?reset=1" });
 }
 
-// Deletes the user with all their content (cascades in the schema) and any pending
-// verification or reset links, then signs out. Only returns on failure.
+// Deletes the user with all their content (cascades in the schema), any pending verification
+// or reset links and their files in R2, then signs out. Only returns on failure.
 export async function deleteAccount(): Promise<DeleteAccountResult | undefined> {
   const userId = await getCurrentUserId();
   try {
@@ -100,6 +101,14 @@ export async function deleteAccount(): Promise<DeleteAccountResult | undefined> 
   } catch (error) {
     console.error("Deleting the account failed", error);
     return { success: false, error: "Could not delete the account. Please try again." };
+  }
+
+  // After the account, so a failed deletion never leaves items without their files.
+  try {
+    await deleteAllUserFiles(userId);
+  } catch (error) {
+    // The account is gone, so the files have to be removed by hand (all start with the user ID).
+    console.error(`Deleting the files of the deleted user ${userId} failed`, error);
   }
 
   // Throws a Next.js redirect, so it must stay outside the try/catch.

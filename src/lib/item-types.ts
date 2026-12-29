@@ -71,18 +71,12 @@ export const SYSTEM_ITEM_TYPES = [
   },
 ] as const;
 
-type SystemItemType = (typeof SYSTEM_ITEM_TYPES)[number];
-export type CreatableItemType = Exclude<SystemItemType, { contentType: "FILE" }>;
+export type SystemItemType = (typeof SYSTEM_ITEM_TYPES)[number];
 
-// Types that can be created from a form. Files and images need an upload.
-export const CREATABLE_ITEM_TYPES = SYSTEM_ITEM_TYPES.filter(
-  (type): type is CreatableItemType => type.contentType !== "FILE",
-);
-
-// The type of an `/items/[type]` page, if items of that type can be created. By slug, because a
-// custom type can share its name with a system type but not its page.
-export function getCreatableItemType(slug: string): CreatableItemType | undefined {
-  return CREATABLE_ITEM_TYPES.find((type) => type.slug === slug);
+// The type of an `/items/[type]` page; undefined for custom types, whose items can't be created
+// yet. By slug, because a custom type can share its name with a system type but not its page.
+export function getSystemItemType(slug: string): SystemItemType | undefined {
+  return SYSTEM_ITEM_TYPES.find((type) => type.slug === slug);
 }
 
 // Display order of item types in the sidebar. Unknown (custom) types go last.
@@ -124,14 +118,17 @@ export interface ItemTypeFields {
   content: boolean;
   language: boolean;
   url: boolean;
+  // Chosen when the item is created; can't be replaced later.
+  file: boolean;
 }
 
-// The type-specific fields that can be edited; every item has a title, description and tags.
+// The type-specific fields; every item has a title, description and tags.
 export function getItemTypeFields({ contentType, typeName }: ItemKind): ItemTypeFields {
   return {
     content: contentType === "TEXT",
     language: contentType === "TEXT" && CODE_ITEM_TYPE_NAMES.includes(typeName),
     url: contentType === "URL",
+    file: contentType === "FILE",
   };
 }
 

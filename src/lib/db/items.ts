@@ -14,6 +14,13 @@ const RECENT_ITEMS_LIMIT = 10;
 // The Neon adapter opens a WebSocket per transaction, which can take several seconds.
 const TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 20_000 };
 
+// The uploaded file of a file or image item. `fileUrl` is its key in R2.
+export interface ItemFileData {
+  fileUrl: string;
+  fileName: string;
+  fileSize: number;
+}
+
 export interface ItemStats {
   items: number;
   favoriteItems: number;
@@ -37,6 +44,7 @@ const ITEM_DETAIL_SELECT = {
   language: true,
   url: true,
   fileName: true,
+  fileSize: true,
   updatedAt: true,
   itemType: { select: { id: true, name: true, slug: true, icon: true, color: true } },
   collections: {
@@ -70,9 +78,14 @@ function toItemDetail(item: ItemDetailRow): ItemDetail {
     language: item.language,
     url: item.url,
     fileName: item.fileName,
+    fileSize: item.fileSize,
     updatedAt: item.updatedAt.toISOString(),
     collections: item.collections.map(({ collection }) => collection),
   };
+}
+
+function isNotFoundError(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025";
 }
 
 export async function getPinnedItems(userId: string): Promise<DashboardItem[]> {
@@ -140,6 +153,26 @@ export async function getItemKind(userId: string, itemId: string): Promise<ItemK
   return item && { contentType: item.contentType, typeName: item.itemType.name };
 }
 
+// Where the item's file is stored; null if there is none, or the item belongs to someone else.
+export async function getItemFile(
+  userId: string,
+  itemId: string,
+): Promise<{ key: string; fileName: string } | null> {
+  const item = await prisma.item.findFirst({
+    where: { id: itemId, userId },
+    select: { fileUrl: true, fileName: true },
+  });
+  return item?.fileUrl ? { key: item.fileUrl, fileName: item.fileName ?? "download" } : null;
+}
+
+export async function isFileSaved(userId: string, key: string): Promise<boolean> {
+  const item = await prisma.item.findFirst({
+    where: { userId, fileUrl: key },
+    select: { id: true },
+  });
+  return item !== null;
+}
+
 // Links the item to the user's tags with these names, creating the missing ones.
 function connectTags(userId: string, names: string[]) {
   return names.map((name) => ({
@@ -152,7 +185,7 @@ function connectTags(userId: string, names: string[]) {
 export async function createItem(
   userId: string,
   { contentType, typeName }: ItemKind,
-  { tags, ...fields }: UpdateItemData,
+  { tags, ...fields }: UpdateItemData & Partial<ItemFileData>,
 ): Promise<ItemDetail> {
   const itemType = await prisma.itemType.findFirstOrThrow({
     where: { name: typeName, isSystem: true },
@@ -198,7 +231,27 @@ export async function updateItem(
     const [item] = await prisma.$transaction([update], TRANSACTION_OPTIONS);
     return toItemDetail(item);
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+    if (isNotFoundError(error)) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+// Returns the key of the deleted item's file, which is still in R2.
+// Null if the item doesn't exist or belongs to someone else.
+export async function deleteItem(
+  userId: string,
+  itemId: string,
+): Promise<{ fileKey: string | null } | null> {
+  try {
+    const item = await prisma.item.delete({
+      where: { id: itemId, userId },
+      select: { fileUrl: true },
+    });
+    return { fileKey: item.fileUrl };
+  } catch (error) {
+    if (isNotFoundError(error)) {
       return null;
     }
     throw error;

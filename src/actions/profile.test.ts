@@ -5,6 +5,7 @@ import { changePassword, deleteAccount } from "@/actions/profile";
 import { signOut } from "@/auth";
 import { prisma } from "@/lib/db";
 import { getCurrentUserId } from "@/lib/db/user";
+import { deleteAllUserFiles } from "@/lib/r2";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 vi.mock("@/auth", () => ({ signOut: vi.fn() }));
@@ -20,6 +21,7 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
   checkRateLimit: vi.fn(),
 }));
+vi.mock("@/lib/r2", () => ({ deleteAllUserFiles: vi.fn() }));
 // Real hashing with 12 rounds is slow.
 vi.mock("bcryptjs", () => ({ default: { compare: vi.fn(), hash: vi.fn() } }));
 
@@ -123,7 +125,25 @@ describe("deleteAccount", () => {
     expect(signOut).toHaveBeenCalledWith({ redirectTo: "/sign-in?deleted=1" });
   });
 
-  it("stays signed in when the delete fails", async () => {
+  it("deletes the user's files after the account", async () => {
+    mockUser({ email: "demo@devstash.io" });
+
+    await deleteAccount();
+
+    expect(deleteAllUserFiles).toHaveBeenCalledExactlyOnceWith(USER_ID);
+    expect(deleteAllUserFiles).toHaveBeenCalledAfter(vi.mocked(prisma.$transaction));
+  });
+
+  it("still signs out when only the files can't be deleted", async () => {
+    mockUser({ email: "demo@devstash.io" });
+    vi.mocked(deleteAllUserFiles).mockRejectedValue(new Error("storage down"));
+
+    expect(await deleteAccount()).toBeUndefined();
+    expect(console.error).toHaveBeenCalled();
+    expect(signOut).toHaveBeenCalledWith({ redirectTo: "/sign-in?deleted=1" });
+  });
+
+  it("stays signed in and keeps the files when the delete fails", async () => {
     mockUser({ email: "demo@devstash.io" });
     vi.mocked(prisma.$transaction).mockRejectedValue(new Error("database down"));
 
@@ -131,6 +151,7 @@ describe("deleteAccount", () => {
       success: false,
       error: "Could not delete the account. Please try again.",
     });
+    expect(deleteAllUserFiles).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
   });
 });

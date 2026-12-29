@@ -2,18 +2,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createItem, deleteItem, updateItem } from "@/actions/items";
 import { auth } from "@/auth";
-import { prisma } from "@/lib/db";
 import {
   createItem as createItemInDb,
+  deleteItem as deleteItemInDb,
   getItemKind,
+  isFileSaved,
   updateItem as updateItemInDb,
 } from "@/lib/db/items";
+import { deleteStoredFile, getStoredFileInfo } from "@/lib/r2";
+import type { CreateItemInput } from "@/lib/validations/items";
 
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
-vi.mock("@/lib/db", () => ({ prisma: { item: { deleteMany: vi.fn() } } }));
+vi.mock("@/lib/r2", () => ({ deleteStoredFile: vi.fn(), getStoredFileInfo: vi.fn() }));
 vi.mock("@/lib/db/items", () => ({
   createItem: vi.fn(),
+  deleteItem: vi.fn(),
   getItemKind: vi.fn(),
+  isFileSaved: vi.fn(),
   updateItem: vi.fn(),
 }));
 
@@ -41,7 +46,7 @@ beforeEach(() => {
   vi.mocked(getItemKind).mockResolvedValue({ contentType: "TEXT", typeName: "snippet" });
   vi.mocked(createItemInDb).mockResolvedValue(ITEM as never);
   vi.mocked(updateItemInDb).mockResolvedValue(ITEM as never);
-  vi.mocked(prisma.item.deleteMany).mockResolvedValue({ count: 1 });
+  vi.mocked(deleteItemInDb).mockResolvedValue({ fileKey: null });
 });
 
 describe("createItem", () => {
@@ -86,7 +91,7 @@ describe("createItem", () => {
   });
 
   it("returns field errors for invalid input", async () => {
-    expect(await createItem({ ...INPUT, type: "file" as never, title: " " })).toEqual({
+    expect(await createItem({ ...INPUT, type: "custom" as never, title: " " })).toEqual({
       success: false,
       error: "Check the highlighted fields.",
       fieldErrors: { type: ["Choose a type"], title: ["Title is required"] },
@@ -114,6 +119,106 @@ describe("createItem", () => {
       success: false,
       error: "Could not create the item. Please try again.",
     });
+  });
+});
+
+describe("createItem with a file", () => {
+  const FILE_KEY = `${USER_ID}/abc.pdf`;
+  const FILE_INPUT: CreateItemInput = {
+    type: "file",
+    title: "Report",
+    tags: [],
+    file: { key: FILE_KEY, name: "Report.pdf" },
+  };
+
+  beforeEach(() => {
+    vi.mocked(getStoredFileInfo).mockResolvedValue({ contentType: "application/pdf", size: 2048 });
+    vi.mocked(isFileSaved).mockResolvedValue(false);
+  });
+
+  async function expectFileError(input: CreateItemInput, message: string) {
+    expect(await createItem(input)).toEqual({
+      success: false,
+      error: "Check the highlighted fields.",
+      fieldErrors: { file: [message] },
+    });
+    expect(createItemInDb).not.toHaveBeenCalled();
+  }
+
+  it("saves the key, name and real size of the stored file", async () => {
+    expect(await createItem(FILE_INPUT)).toEqual({ success: true, data: ITEM });
+    expect(getStoredFileInfo).toHaveBeenCalledWith(FILE_KEY);
+    expect(isFileSaved).toHaveBeenCalledWith(USER_ID, FILE_KEY);
+
+    const [userId, kind, data] = vi.mocked(createItemInDb).mock.calls[0];
+    expect(userId).toBe(USER_ID);
+    expect(kind).toEqual({ contentType: "FILE", typeName: "file" });
+    expect(data).toMatchObject({
+      title: "Report",
+      content: undefined,
+      url: undefined,
+      fileUrl: FILE_KEY,
+      fileName: "Report.pdf",
+      fileSize: 2048,
+    });
+  });
+
+  it("requires a file", async () => {
+    await expectFileError({ ...FILE_INPUT, file: undefined }, "Choose a file");
+  });
+
+  it.each(["user2/abc.pdf", "user10/abc.pdf", "abc.pdf"])(
+    "rejects the key %s of someone else without reading the file",
+    async (key) => {
+      await expectFileError(
+        { ...FILE_INPUT, file: { key, name: "Report.pdf" } },
+        "The upload wasn't found. Remove the file and choose it again.",
+      );
+      expect(getStoredFileInfo).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects a file that was never uploaded", async () => {
+    vi.mocked(getStoredFileInfo).mockResolvedValue(null);
+
+    await expectFileError(
+      FILE_INPUT,
+      "The upload wasn't found. Remove the file and choose it again.",
+    );
+  });
+
+  it("rejects a file that another item already uses", async () => {
+    vi.mocked(isFileSaved).mockResolvedValue(true);
+
+    await expectFileError(FILE_INPUT, "This file is already saved as an item.");
+  });
+
+  it("checks the stored file, not what the browser said", async () => {
+    vi.mocked(getStoredFileInfo).mockResolvedValue({
+      contentType: "application/pdf",
+      size: 11 * 1024 * 1024,
+    });
+    await expectFileError(FILE_INPUT, "This file is too large. The limit is 10 MB.");
+
+    vi.mocked(getStoredFileInfo).mockResolvedValue({ contentType: "text/html", size: 10 });
+    await expectFileError(FILE_INPUT, "The file's type doesn't match its extension.");
+  });
+
+  it("ignores a file sent for another type", async () => {
+    await createItem({ ...FILE_INPUT, type: "note", content: "Text" });
+
+    expect(getStoredFileInfo).not.toHaveBeenCalled();
+    expect(vi.mocked(createItemInDb).mock.calls[0][2]).not.toHaveProperty("fileUrl");
+  });
+
+  it("returns an error when the storage can't be reached", async () => {
+    vi.mocked(getStoredFileInfo).mockRejectedValue(new Error("storage down"));
+
+    expect(await createItem(FILE_INPUT)).toEqual({
+      success: false,
+      error: "Could not create the item. Please try again.",
+    });
+    expect(createItemInDb).not.toHaveBeenCalled();
   });
 });
 
@@ -212,9 +317,23 @@ describe("updateItem", () => {
 describe("deleteItem", () => {
   it("deletes only the signed-in user's item", async () => {
     expect(await deleteItem(ITEM_ID)).toEqual({ success: true, data: { id: ITEM_ID } });
-    expect(prisma.item.deleteMany).toHaveBeenCalledExactlyOnceWith({
-      where: { id: ITEM_ID, userId: USER_ID },
-    });
+    expect(deleteItemInDb).toHaveBeenCalledExactlyOnceWith(USER_ID, ITEM_ID);
+    expect(deleteStoredFile).not.toHaveBeenCalled();
+  });
+
+  it("also deletes the item's file", async () => {
+    vi.mocked(deleteItemInDb).mockResolvedValue({ fileKey: "user1/abc.pdf" });
+
+    expect(await deleteItem(ITEM_ID)).toEqual({ success: true, data: { id: ITEM_ID } });
+    expect(deleteStoredFile).toHaveBeenCalledExactlyOnceWith("user1/abc.pdf");
+  });
+
+  it("still succeeds when only the file can't be deleted", async () => {
+    vi.mocked(deleteItemInDb).mockResolvedValue({ fileKey: "user1/abc.pdf" });
+    vi.mocked(deleteStoredFile).mockRejectedValue(new Error("storage down"));
+
+    expect(await deleteItem(ITEM_ID)).toEqual({ success: true, data: { id: ITEM_ID } });
+    expect(console.error).toHaveBeenCalled();
   });
 
   it("rejects a signed-out user without touching the database", async () => {
@@ -224,22 +343,23 @@ describe("deleteItem", () => {
       success: false,
       error: "You're signed out. Sign in again to delete this item.",
     });
-    expect(prisma.item.deleteMany).not.toHaveBeenCalled();
+    expect(deleteItemInDb).not.toHaveBeenCalled();
   });
 
   it("rejects a malformed ID", async () => {
     expect(await deleteItem("../users")).toEqual(NOT_FOUND);
-    expect(prisma.item.deleteMany).not.toHaveBeenCalled();
+    expect(deleteItemInDb).not.toHaveBeenCalled();
   });
 
   it("reports an item that doesn't exist or isn't the user's", async () => {
-    vi.mocked(prisma.item.deleteMany).mockResolvedValue({ count: 0 });
+    vi.mocked(deleteItemInDb).mockResolvedValue(null);
 
     expect(await deleteItem(ITEM_ID)).toEqual(NOT_FOUND);
+    expect(deleteStoredFile).not.toHaveBeenCalled();
   });
 
   it("returns an error when deleting fails", async () => {
-    vi.mocked(prisma.item.deleteMany).mockRejectedValue(new Error("database down"));
+    vi.mocked(deleteItemInDb).mockRejectedValue(new Error("database down"));
 
     expect(await deleteItem(ITEM_ID)).toEqual({
       success: false,

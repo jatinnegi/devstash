@@ -1,10 +1,36 @@
-# Current Feature
+# Current Feature: File Upload with Cloudflare R2
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Files and images are uploaded from the browser directly to Cloudflare R2, using a presigned URL from an upload API route
+- The server checks the stored file's owner, real size and type before creating the item
+- New `FileUpload` component with drag-and-drop and an upload progress indicator
+- `FileUpload` shows an image preview for images and file info for files
+- The New Item dialog uses `FileUpload` for the file and image types
+- Files are downloaded through a proxy API route (avoids CORS issues)
+- The item drawer has a download button for file and image items
+- Deleting an item also deletes its file from R2
+- Deleting an account also deletes all of its files from R2
+- Size, extension and MIME type limits are enforced on the server:
+
+  | Type   | Max size | Extensions                                                                       |
+  | ------ | -------- | -------------------------------------------------------------------------------- |
+  | Images | 5 MB     | `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg`                                 |
+  | Files  | 10 MB    | `.pdf`, `.txt`, `.md`, `.json`, `.yaml`, `.yml`, `.xml`, `.csv`, `.toml`, `.ini` |
+
 ## Notes
+
+- Spec: `context/features/file-image-spec.md` (upload flow, security rules and bucket CORS)
+- Presigned URLs because Vercel rejects request bodies over 4.5 MB by default; the bucket's CORS policy is already set
+- Uploaded files are only sent as downloads, and SVGs are only shown as image previews (they can contain scripts)
+- Out of scope: cleaning up files that were uploaded but never saved as an item
+- Prisma/database functions stay in `src/lib/db/items.ts`
+- Image MIME types: `image/png`, `image/jpeg`, `image/gif`, `image/webp`, `image/svg+xml`
+- File MIME types: `application/pdf`, `text/plain` (also `.ini`), `text/markdown`, `application/json`, `application/x-yaml`, `text/yaml`, `application/xml`, `text/xml`, `text/csv`, `application/toml`
 
 ## History
 

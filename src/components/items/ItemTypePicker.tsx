@@ -2,11 +2,11 @@ import { useId } from "react";
 
 import { TypeIcon } from "@/components/shared/TypeIcon";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { CREATABLE_ITEM_TYPES, type CreatableItemType } from "@/lib/item-types";
+import { SYSTEM_ITEM_TYPES, type SystemItemType } from "@/lib/item-types";
 
 interface ItemTypePickerProps {
-  value: CreatableItemType;
-  onChange: (type: CreatableItemType) => void;
+  value: SystemItemType;
+  onChange: (type: SystemItemType) => void;
 }
 
 export function ItemTypePicker({ value, onChange }: ItemTypePickerProps) {
@@ -14,7 +14,7 @@ export function ItemTypePicker({ value, onChange }: ItemTypePickerProps) {
 
   function handleValueChange([name]: string[]) {
     // Empty when the selected type is clicked again: an item always has a type.
-    const type = CREATABLE_ITEM_TYPES.find((option) => option.name === name);
+    const type = SYSTEM_ITEM_TYPES.find((option) => option.name === name);
     if (type) {
       onChange(type);
     }
@@ -32,7 +32,7 @@ export function ItemTypePicker({ value, onChange }: ItemTypePickerProps) {
         onValueChange={handleValueChange}
         className="w-full flex-wrap"
       >
-        {CREATABLE_ITEM_TYPES.map((type) => (
+        {SYSTEM_ITEM_TYPES.map((type) => (
           <ToggleGroupItem
             key={type.name}
             value={type.name}
