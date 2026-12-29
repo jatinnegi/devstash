@@ -1,10 +1,33 @@
-# Current Feature
+# Current Feature: Image Gallery View
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- New image thumbnail card replaces the regular item card on `/items/images`
+- Images are shown in a grid/gallery with 3 columns on extra large screens (`xl`, from 1280px); below that, the current column rules stay as they are
+- Thumbnails have a 16:9 aspect ratio (`aspect-video`)
+- Thumbnails fill the card with `object-cover` (edges may be cropped)
+- Subtle zoom on hover (5% scale, 300ms transition)
+- The card shows the title, description, date, tags, and pin and favorite icons
+- Clicking the card opens the item drawer
+
 ## Notes
+
+- Spec: `context/features/image-display-spec.md`
+- Only the Images page changes; the dashboard and the other type pages keep `ItemCard` and their current columns
+- Columns on the Images page:
+  - below 768px: 1
+  - 768px to 1023px: 1 with the sidebar open, 2 with it collapsed
+  - 1024px to 1279px: 2
+  - from 1280px: 3, with the sidebar open or collapsed
+- Card layout: thumbnail on top without anything over it; below it the title with the pin and favorite icons next to it and the date on the right, then the description (one line, cut off if longer, as in `ItemCard`), then the tags
+- The card stays a real link (`?item=<id>`), as in `ItemCard`, so it can also be opened in a new tab
+- Thumbnails load from `GET /api/items/[id]/file` (owner only) with `unoptimized`, because the image optimizer has no session
+- `items/[type]/loading.tsx` is shared by all types, so its skeleton must match the gallery on the Images page without changing on the other pages
+- Out of scope: caching and smaller thumbnails (the route sends the original file, up to 5 MB, with `no-store`); planned for a later optimization of the app
 
 ## History
 
