@@ -1,9 +1,9 @@
 "use client";
 
 import { Copy, Pencil, Pin, Star } from "lucide-react";
-import { toast } from "sonner";
 
 import { DeleteItemDialog } from "@/components/items/DeleteItemDialog";
+import { copyToClipboard } from "@/components/shared/copy-to-clipboard";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { DashboardItem } from "@/types/dashboard";
@@ -20,18 +20,6 @@ interface ItemActionBarProps {
 
 // Favorite and Pin just show the item's state so far.
 export function ItemActionBar({ item, copyText, onEdit, onDeleted }: ItemActionBarProps) {
-  async function handleCopy() {
-    if (!copyText) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(copyText);
-      toast.success("Copied to clipboard");
-    } catch {
-      toast.error("Couldn't copy to the clipboard");
-    }
-  }
-
   return (
     <div className="-mx-2 flex items-center gap-1">
       <Button
@@ -49,7 +37,7 @@ export function ItemActionBar({ item, copyText, onEdit, onDeleted }: ItemActionB
         <Pin className={cn(item?.isPinned && "fill-current")} />
         Pin
       </Button>
-      <Button variant="ghost" disabled={!copyText} onClick={handleCopy}>
+      <Button variant="ghost" disabled={!copyText} onClick={() => copyText && copyToClipboard(copyText)}>
         <Copy />
         Copy
       </Button>

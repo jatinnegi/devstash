@@ -26,7 +26,7 @@ The source of truth is `SYSTEM_ITEM_TYPES` in `src/lib/item-types.ts`. `prisma/s
 
 - **Purpose:** reusable code, such as hooks, utilities and config files.
 - **Key fields:** `content` (the code), `language`. The seed uses `typescript` and `yaml`.
-- **Planned:** syntax highlighting, importing code from a file, AI "explain code".
+- **Planned:** code editor with syntax highlighting (Monaco), importing code from a file, AI "explain code".
 
 ### prompt
 
@@ -120,7 +120,7 @@ Types are listed in the order snippet, prompt, command, note, file, image, link.
 ### Planned
 
 - A drawer, opened with `?item=<id>`, to view and create items. Cards already link to it, but nothing reads the parameter yet.
-- A Markdown editor for text types, with syntax highlighting for code.
+- A code editor (Monaco) with syntax highlighting for snippets and commands, and a Markdown editor for prompts and notes.
 
 ## Things to know before building on this
 

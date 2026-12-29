@@ -1,10 +1,28 @@
-# Current Feature
+# Current Feature: Code Editor
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- `CodeEditor` component built on Monaco Editor with a light and a dark theme that follow the app's theme
+- Used instead of the textarea for snippets and commands only; notes, prompts and other non-code types keep the textarea
+- Works in both display (read-only) and edit modes
+- Editor header with macOS-style window dots (red, yellow, green), the language and a quick copy button next to it
+- Height follows the content, up to a maximum of 400px, then scrolls
+- Scrollbar styled to match the editor theme, light and dark
+
 ## Notes
+
+- Spec: `context/features/code-editor-spec.md`
+- Places to change: `ItemDetails.tsx` (read-only view in the drawer) and `ItemFormFields.tsx` (shared by the drawer's edit form and the New Item dialog)
+- `getItemTypeFields` in `src/lib/item-types.ts` already marks snippets and commands as the types with a language, so it can decide which input to show
+- The Language field in the forms stays an editable input; the editor header only displays its value
+- Monaco replaces Shiki, which was planned but never installed, for both display and editing; the overview and `docs/` are already updated
+- The app's theme follows the system preference through CSS only (`prefers-color-scheme`), and Monaco sets its theme in JavaScript, so the editor has to read the preference and switch live when it changes. There is no manual theme setting yet; when one is added, the editor must follow it too
+- Monaco is large and browser-only: load it only when an editor is shown, with a placeholder while it loads
+- Unit tests only for new utilities, if any (no component tests)
 
 ## History
 

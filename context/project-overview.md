@@ -39,6 +39,7 @@
 | Payments     | Stripe subscriptions                        | Webhooks update `User.isPro`                         |
 | Styling      | Tailwind CSS v4 + shadcn/ui                 | CSS-first config (`@theme`), no `tailwind.config.js` |
 | Icons        | lucide-react                                |                                                      |
+| Code editor  | Monaco Editor                               | Snippets and commands, read-only and edit modes      |
 | Validation   | Zod                                         | All server input                                     |
 | Testing      | Vitest                                      | Unit tests for server actions and utilities only     |
 | Rate limiting | Upstash Redis + `@upstash/ratelimit`       | Auth endpoints only; Redis is not used as a cache    |
@@ -135,7 +136,7 @@ devstash/
 │   │   ├── dashboard/            # StatsCards, CollectionCard, DashboardSection
 │   │   ├── items/                # ItemCard, ItemDrawer, ItemEditForm, ItemList, NewItemDialog
 │   │   ├── collections/          # CollectionCard, CollectionGrid, CollectionPicker
-│   │   ├── editor/               # MarkdownEditor, CodeBlock (Shiki)
+│   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor
 │   │   ├── search/               # SearchBar, SearchResults
 │   │   ├── profile/              # ProfileInfo, UsageStats, ChangePasswordDialog, DeleteAccountDialog
 │   │   └── shared/               # AppLogo, UserAvatar, EmptyState, Skeletons, TypeIcon, UpgradeGate
@@ -161,6 +162,7 @@ devstash/
 │   │   │   ├── auth.ts           # Sign-in + registration schemas
 │   │   │   └── items.ts          # Item ID, create + update schemas
 │   │   ├── tags.ts               # Comma-separated text ↔ tag list
+│   │   ├── code-language.ts      # Language name → editor language for highlighting
 │   │   └── utils.ts              # cn() and small helpers
 │   ├── hooks/                    # Client hooks
 │   ├── types/                    # Shared TS types
@@ -203,7 +205,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 
 - Items are viewed and edited in a **drawer**, not a separate page. Use a search param (`?item=<id>`) so drawers are deep-linkable.
 - Items are created in a **dialog**, opened with the "New Item" button in the top bar.
-- TEXT types use a Markdown editor; code gets syntax highlighting and an optional `language`.
+- Snippets and commands use a code editor (Monaco) with syntax highlighting and an optional `language`, for both viewing and editing. Prompts and notes use a plain textarea for now, and a Markdown editor later.
 
 ### 5.2 Collections
 
@@ -572,7 +574,7 @@ All limit checks happen **server-side** through `src/lib/plan.ts`.
 
 ## 9. UI / UX
 
-**Style:** modern, minimal, developer-focused (references: Notion, Linear, Raycast). Light and dark mode, following the system preference by default. Clean typography, generous whitespace, subtle borders/shadows. Syntax highlighting via Shiki.
+**Style:** modern, minimal, developer-focused (references: Notion, Linear, Raycast). Light and dark mode, following the system preference by default. Clean typography, generous whitespace, subtle borders/shadows. Code is shown and edited in Monaco Editor, with a light and a dark theme that follow the app's theme.
 
 **Screenshots:** refer to the screenshots below as a base for the dashboard UI. It does not have to be an exact. Use it as a refernce.
 
@@ -682,5 +684,5 @@ Do not guess these — ask first.
 - Tailwind CSS v4: https://tailwindcss.com/docs
 - shadcn/ui: https://ui.shadcn.com
 - Lucide icons: https://lucide.dev/icons
-- Shiki: https://shiki.style
+- Monaco Editor: https://microsoft.github.io/monaco-editor/
 - Zod: https://zod.dev

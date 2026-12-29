@@ -1,14 +1,20 @@
 import { Tag } from "lucide-react";
 
+import { CodeEditor } from "@/components/editor/CodeEditor";
 import { DetailSection } from "@/components/items/DetailSection";
 import { ItemMetadata } from "@/components/items/ItemMetadata";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { SheetDescription } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
+import { getItemTypeFields } from "@/lib/item-types";
 import type { ItemDetail } from "@/types/items";
 
 export function ItemDetails({ item }: { item: ItemDetail }) {
+  const isCode = getItemTypeFields({
+    contentType: item.contentType,
+    typeName: item.itemType.name,
+  }).language;
+
   return (
     <div className="flex flex-col gap-6">
       {item.description && (
@@ -35,15 +41,13 @@ export function ItemDetails({ item }: { item: ItemDetail }) {
       )}
       {item.content && (
         <DetailSection title="Content">
-          <pre
-            className={cn(
-              "overflow-x-auto rounded-lg border bg-muted/50 p-4 font-mono text-xs leading-relaxed",
-              // Code keeps its lines and scrolls sideways; prose wraps.
-              !item.language && "break-words whitespace-pre-wrap",
-            )}
-          >
-            {item.content}
-          </pre>
+          {isCode ? (
+            <CodeEditor label="Content" value={item.content} language={item.language} />
+          ) : (
+            <pre className="rounded-lg border bg-muted/50 p-4 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
+              {item.content}
+            </pre>
+          )}
         </DetailSection>
       )}
 
