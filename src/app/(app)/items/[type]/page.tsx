@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { ImageGallery } from "@/components/items/ImageGallery";
 import { ItemList } from "@/components/items/ItemList";
 import { NewItemDialog } from "@/components/items/NewItemDialog";
 import { TypeIcon } from "@/components/shared/TypeIcon";
@@ -24,6 +25,7 @@ export default async function ItemsPage({ params }: PageProps<"/items/[type]">) 
 
   const items = await getItemsByType(userId, itemType.id);
   const systemType = getSystemItemType(itemType.slug);
+  const List = systemType?.name === "image" ? ImageGallery : ItemList;
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 pb-10">
@@ -47,7 +49,7 @@ export default async function ItemsPage({ params }: PageProps<"/items/[type]">) 
         {systemType && <NewItemDialog type={systemType} />}
       </header>
 
-      <ItemList items={items} emptyMessage={`No ${itemType.slug} yet.`} />
+      <List items={items} emptyMessage={`No ${itemType.slug} yet.`} />
     </div>
   );
 }

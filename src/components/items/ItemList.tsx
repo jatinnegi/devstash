@@ -1,3 +1,4 @@
+import { ITEM_GRID_CLASSES } from "@/components/items/item-grid";
 import { ItemCard } from "@/components/items/ItemCard";
 import { EmptyState } from "@/components/shared/EmptyState";
 import type { DashboardItem } from "@/types/dashboard";
@@ -13,7 +14,7 @@ export function ItemList({ items, emptyMessage }: ItemListProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:group-data-[sidebar=collapsed]/app:grid-cols-2 lg:grid-cols-2">
+    <div className={ITEM_GRID_CLASSES}>
       {items.map((item) => (
         <ItemCard key={item.id} item={item} />
       ))}
