@@ -40,6 +40,7 @@
 | Styling      | Tailwind CSS v4 + shadcn/ui                 | CSS-first config (`@theme`), no `tailwind.config.js` |
 | Icons        | lucide-react                                |                                                      |
 | Code editor  | Monaco Editor                               | Snippets and commands, read-only and edit modes      |
+| Markdown     | react-markdown + remark-gfm + remark-breaks | Prompts and notes                                    |
 | Validation   | Zod                                         | All server input                                     |
 | Testing      | Vitest                                      | Unit tests for server actions and utilities only     |
 | Rate limiting | Upstash Redis + `@upstash/ratelimit`       | Auth endpoints only; Redis is not used as a cache    |
@@ -205,7 +206,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 
 - Items are viewed and edited in a **drawer**, not a separate page. Use a search param (`?item=<id>`) so drawers are deep-linkable.
 - Items are created in a **dialog**, opened with the "New Item" button in the top bar or the button on a type's page ("New Snippet"), which selects that type.
-- Snippets and commands use a code editor (Monaco) with syntax highlighting and an optional `language`, for both viewing and editing. Prompts and notes use a plain textarea for now, and a Markdown editor later.
+- Snippets and commands use a code editor (Monaco) with syntax highlighting and an optional `language`, for both viewing and editing. Prompts and notes use a Markdown editor with Write and Preview tabs (GitHub Flavored Markdown, single line breaks are kept, raw HTML is not rendered); viewing shows only the preview.
 
 ### 5.2 Collections
 
