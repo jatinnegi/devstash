@@ -72,6 +72,7 @@ export function NewItemForm({ pending, startTransition, onCreated }: NewItemForm
             values={values}
             errors={errors}
             onChange={(name, value) => setValues((prev) => ({ ...prev, [name]: value }))}
+            disabled={pending}
           />
         </fieldset>
       </div>

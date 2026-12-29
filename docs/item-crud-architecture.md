@@ -226,7 +226,7 @@ How the two adapting components differ by type:
 | image       | Upload                                      | Image preview                                 |
 
 - On `/items/[type]`, the create form can start with that page's type selected. Elsewhere, the user picks a type.
-- The form can start with a plain text area. Shiki and a Markdown renderer are not installed; adding them later changes only these two components.
+- The form can start with a plain text area. Monaco Editor (for snippets and commands) and a Markdown renderer are not installed; adding them later changes only these two components.
 - If Markdown is rendered, raw HTML in it must be disabled or sanitized.
 - `FormField` in `src/components/auth/` supports only `Input`. The item form also needs a labelled text area.
 - Keep using `useId` for field IDs. Next.js keeps visited pages mounted, so fixed IDs can collide.
@@ -258,7 +258,7 @@ Until then, leave `FILE` out of the schemas and hide both types in the create fo
 2. Drawer in view mode, with favorite and pin
 3. Create for text types and links
 4. Edit and delete
-5. Syntax highlighting and Markdown
+5. Code editor (Monaco) and Markdown
 6. Files and images
 
 ## Open questions

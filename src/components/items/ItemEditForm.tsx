@@ -73,6 +73,7 @@ export function ItemEditForm({ item, onCancel, onSaved }: ItemEditFormProps) {
             values={values}
             errors={errors}
             onChange={(name, value) => setValues((prev) => ({ ...prev, [name]: value }))}
+            disabled={pending}
             autoFocusTitle
           />
         </fieldset>
