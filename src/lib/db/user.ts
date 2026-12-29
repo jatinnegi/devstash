@@ -33,6 +33,10 @@ export async function hasActiveSession(): Promise<boolean> {
   return Boolean(session?.user?.id);
 }
 
+export async function getUserPlan(userId: string): Promise<{ isPro: boolean }> {
+  return prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { isPro: true } });
+}
+
 // Account details for the profile page; null if the user was deleted since signing in.
 export async function getProfileUser(userId: string): Promise<ProfileUser | null> {
   const user = await prisma.user.findUnique({

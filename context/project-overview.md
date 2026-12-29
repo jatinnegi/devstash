@@ -66,10 +66,12 @@ flowchart LR
 
 **File upload flow (Pro):**
 
-1. Client requests upload → server checks auth, `isPro`, size and MIME type.
-2. Server returns an R2 presigned PUT URL + object key.
-3. Client uploads directly to R2.
-4. Client confirms → server creates `Item` with `contentType = FILE`.
+1. Client requests upload (`POST /api/upload`) → server checks auth, `isPro`, extension, MIME type and size.
+2. Server returns an object key (`<userId>/<random>.<ext>`) + an R2 presigned PUT URL (5 minutes, only valid for that type and size).
+3. Client uploads directly to R2, as soon as the file is chosen.
+4. Client creates the item → server checks the key's owner and the stored file's real size and type, then creates `Item` with `contentType = FILE` and the key in `fileUrl`.
+
+**File access:** only through `GET /api/items/[id]/file`, which checks the owner and always sends a download. Never link to the bucket's public URL. Deleting an item deletes its file; deleting an account deletes everything under `<userId>/`. Files that were uploaded but never saved as an item are not cleaned up yet.
 
 ---
 
@@ -118,6 +120,7 @@ devstash/
 │   │   │   ├── auth/register/route.ts       # Email/password registration (sends verification email)
 │   │   │   ├── auth/verify-email/route.ts   # Email verification link target
 │   │   │   ├── items/[id]/route.ts          # Full item for the drawer
+│   │   │   ├── items/[id]/file/route.ts     # Download proxy for the item's file
 │   │   │   ├── upload/route.ts              # R2 presigned URLs
 │   │   │   ├── ai/[action]/route.ts         # tag | summary | explain | optimize
 │   │   │   ├── export/route.ts              # JSON / ZIP export
@@ -135,7 +138,7 @@ devstash/
 │   │   ├── auth/                 # SignInForm, RegisterForm, GitHubSignInButton
 │   │   ├── layout/               # AppSidebar, Sidebar, TopBar, ThemeToggle
 │   │   ├── dashboard/            # StatsCards, CollectionCard, DashboardSection
-│   │   ├── items/                # ItemCard, ItemDrawer, ItemEditForm, ItemList, NewItemDialog
+│   │   ├── items/                # ItemCard, ItemDrawer, ItemEditForm, ItemList, NewItemDialog, FileUpload
 │   │   ├── collections/          # CollectionCard, CollectionGrid, CollectionPicker
 │   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor
 │   │   ├── search/               # SearchBar, SearchResults
@@ -153,15 +156,19 @@ devstash/
 │   │   ├── auth-tokens.ts        # Shared link-token helpers (hash, APP_URL, reset prefix)
 │   │   ├── email-verification.ts # Verification tokens (hashed, 24h) + verify
 │   │   ├── password-reset.ts     # Password reset tokens (hashed, 1h) + reset
-│   │   ├── r2.ts                 # R2 S3 client + presign helpers
+│   │   ├── r2.ts                 # R2 S3 client: presigned uploads, read, delete
+│   │   ├── file-types.ts         # Allowed extensions, MIME types and sizes per type
+│   │   ├── file-keys.ts          # R2 keys: `<userId>/<random>.<ext>`
+│   │   ├── content-disposition.ts # Download header with the original file name
 │   │   ├── openai.ts             # OpenAI client + prompt helpers
 │   │   ├── stripe.ts             # Stripe client
-│   │   ├── plan.ts               # Plan limits + ENFORCE_PLAN_LIMITS gate
+│   │   ├── plan.ts               # ENFORCE_PLAN_LIMITS gate (item and collection limits later)
 │   │   ├── rate-limit.ts         # Upstash rate limits per IP and per account
 │   │   ├── item-types.ts         # System type constants (name, slug, icon, color)
 │   │   ├── validations/          # Zod schemas
 │   │   │   ├── auth.ts           # Sign-in + registration schemas
-│   │   │   └── items.ts          # Item ID, create + update schemas
+│   │   │   ├── items.ts          # Item ID, create + update schemas
+│   │   │   └── uploads.ts        # Upload request + file name schemas
 │   │   ├── tags.ts               # Comma-separated text ↔ tag list
 │   │   ├── code-language.ts      # Language name → editor language for highlighting
 │   │   └── utils.ts              # cn() and small helpers
@@ -207,6 +214,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 - Items are viewed and edited in a **drawer**, not a separate page. Use a search param (`?item=<id>`) so drawers are deep-linkable.
 - Items are created in a **dialog**, opened with the "New Item" button in the top bar or the button on a type's page ("New Snippet"), which selects that type.
 - Snippets and commands use a code editor (Monaco) with syntax highlighting and an optional `language`, for both viewing and editing. Prompts and notes use a Markdown editor with Write and Preview tabs (GitHub Flavored Markdown, single line breaks are kept, raw HTML is not rendered); viewing shows only the preview.
+- Files and images are uploaded when the item is created and can't be replaced later. Images (PNG, JPG, GIF, WebP, SVG) up to 5 MB, files (PDF, TXT, MD, JSON, YAML, XML, CSV, TOML, INI) up to 10 MB; the rules are in `src/lib/file-types.ts`.
 
 ### 5.2 Collections
 
@@ -667,7 +675,7 @@ Never commit `.env`. Never log secrets.
 Do not guess these — ask first.
 
 1. Exact scope of Free "basic search" vs Pro search.
-2. Max file size, allowed MIME types, per-user storage quota.
+2. Per-user storage quota.
 3. Behavior when a Pro user downgrades above Free limits (proposal: read-only over the limit).
 4. Custom user types — timing and UI.
 

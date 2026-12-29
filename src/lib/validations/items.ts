@@ -1,6 +1,7 @@
 import * as z from "zod";
 
-import { CREATABLE_ITEM_TYPES } from "@/lib/item-types";
+import { SYSTEM_ITEM_TYPES } from "@/lib/item-types";
+import { fileNameSchema } from "@/lib/validations/uploads";
 
 // Item IDs are cuids: letters and digits only.
 export const itemIdSchema = z.string().regex(/^[a-z0-9]{1,64}$/i);
@@ -45,9 +46,11 @@ export const updateItemSchema = z.object({
 // The same rules as for editing. Fields left out are saved as empty.
 export const createItemSchema = updateItemSchema.extend({
   type: z.enum(
-    CREATABLE_ITEM_TYPES.map((type) => type.name),
+    SYSTEM_ITEM_TYPES.map((type) => type.name),
     { error: "Choose a type" },
   ),
+  // The uploaded file of a file or image item. `createItem` checks the stored file itself.
+  file: z.object({ key: z.string().min(1).max(255), name: fileNameSchema }).optional(),
 });
 
 export type CreateItemInput = z.input<typeof createItemSchema>;

@@ -3,13 +3,18 @@
 import * as z from "zod";
 
 import { auth } from "@/auth";
-import { prisma } from "@/lib/db";
 import {
   createItem as createItemInDb,
+  deleteItem as deleteItemInDb,
   getItemKind,
+  isFileSaved,
   updateItem as updateItemInDb,
+  type ItemFileData,
 } from "@/lib/db/items";
-import { CREATABLE_ITEM_TYPES, getItemTypeFields } from "@/lib/item-types";
+import { isUserFileKey } from "@/lib/file-keys";
+import { getFileError, isFileItemTypeName } from "@/lib/file-types";
+import { getItemTypeFields, SYSTEM_ITEM_TYPES } from "@/lib/item-types";
+import { deleteStoredFile, getStoredFileInfo } from "@/lib/r2";
 import {
   createItemSchema,
   itemIdSchema,
@@ -70,6 +75,37 @@ function pickTypeFields(kind: ItemKind, data: UpdateItemData): UpdateItemData {
   };
 }
 
+// Checks the uploaded file itself, because the browser could have sent anything.
+async function getFileData(
+  userId: string,
+  typeName: string,
+  file: CreateItemInput["file"],
+): Promise<{ data: ItemFileData } | { error: string }> {
+  if (!file || !isFileItemTypeName(typeName)) {
+    return { error: "Choose a file" };
+  }
+  const uploadAgain = { error: "The upload wasn't found. Remove the file and choose it again." };
+  if (!isUserFileKey(userId, file.key)) {
+    return uploadAgain;
+  }
+
+  const [stored, isSaved] = await Promise.all([
+    getStoredFileInfo(file.key),
+    isFileSaved(userId, file.key),
+  ]);
+  if (!stored) {
+    return uploadAgain;
+  }
+  // Two items must not share a file, because deleting one would break the other.
+  if (isSaved) {
+    return { error: "This file is already saved as an item." };
+  }
+  const error = getFileError(typeName, { fileName: file.name, ...stored });
+  return error
+    ? { error }
+    : { data: { fileUrl: file.key, fileName: file.name, fileSize: stored.size } };
+}
+
 export async function createItem(input: CreateItemInput): Promise<CreateItemResult> {
   const session = await auth();
   const userId = session?.user?.id;
@@ -81,19 +117,28 @@ export async function createItem(input: CreateItemInput): Promise<CreateItemResu
   if (!parsed.success) {
     return invalidFields(z.flattenError(parsed.error).fieldErrors);
   }
-  const { type, content = null, url = null, ...rest } = parsed.data;
+  const { type, file, content = null, url = null, ...rest } = parsed.data;
   const data = { ...rest, content, url };
 
   try {
     // The schema only accepts the names in this list.
-    const { contentType } = CREATABLE_ITEM_TYPES.find(({ name }) => name === type)!;
+    const { contentType } = SYSTEM_ITEM_TYPES.find(({ name }) => name === type)!;
     const kind = { contentType, typeName: type };
     const missing = getMissingFieldErrors(kind, data);
     if (missing) {
       return invalidFields(missing);
     }
 
-    const item = await createItemInDb(userId, kind, pickTypeFields(kind, data));
+    const fields = pickTypeFields(kind, data);
+    if (!getItemTypeFields(kind).file) {
+      return { success: true, data: await createItemInDb(userId, kind, fields) };
+    }
+
+    const fileData = await getFileData(userId, type, file);
+    if ("error" in fileData) {
+      return invalidFields({ file: [fileData.error] });
+    }
+    const item = await createItemInDb(userId, kind, { ...fields, ...fileData.data });
     return { success: true, data: item };
   } catch (error) {
     console.error("Creating the item failed", error);
@@ -139,6 +184,15 @@ export async function updateItem(
   }
 }
 
+// The item is already gone, so a failure only leaves an unused file behind.
+async function removeFile(key: string) {
+  try {
+    await deleteStoredFile(key);
+  } catch (error) {
+    console.error(`Deleting the file ${key} failed`, error);
+  }
+}
+
 export async function deleteItem(itemId: string): Promise<DeleteItemResult> {
   const session = await auth();
   const userId = session?.user?.id;
@@ -152,9 +206,14 @@ export async function deleteItem(itemId: string): Promise<DeleteItemResult> {
   }
 
   try {
-    // `deleteMany` reports a missing item as a count of 0 instead of throwing.
-    const { count } = await prisma.item.deleteMany({ where: { id: parsedId.data, userId } });
-    return count > 0 ? { success: true, data: { id: parsedId.data } } : NOT_FOUND;
+    const deleted = await deleteItemInDb(userId, parsedId.data);
+    if (!deleted) {
+      return NOT_FOUND;
+    }
+    if (deleted.fileKey) {
+      await removeFile(deleted.fileKey);
+    }
+    return { success: true, data: { id: parsedId.data } };
   } catch (error) {
     console.error("Deleting the item failed", error);
     return { success: false, error: "Could not delete the item. Please try again." };

@@ -7,6 +7,7 @@ import { ItemActionBar } from "@/components/items/ItemActionBar";
 import { ItemDetails } from "@/components/items/ItemDetails";
 import { ItemDrawerHeader } from "@/components/items/ItemDrawerHeader";
 import { ItemDrawerMessage } from "@/components/items/ItemDrawerMessage";
+import { getItemFileUrl } from "@/components/items/item-file-url";
 import { ItemEditForm } from "@/components/items/ItemEditForm";
 import { removeItemFromUrl } from "@/components/items/item-drawer-url";
 import { Button } from "@/components/ui/button";
@@ -80,6 +81,7 @@ export function ItemDrawerContent({ itemId, preview }: ItemDrawerContentProps) {
         <ItemActionBar
           item={detail ?? preview}
           copyText={detail && (detail.url ?? detail.content)}
+          downloadUrl={detail?.contentType === "FILE" ? getItemFileUrl(detail.id) : null}
           onEdit={detail && (() => setIsEditing(true))}
           onDeleted={detail && handleDeleted}
         />

@@ -13,11 +13,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { CREATABLE_ITEM_TYPES, getItemTypeLabel, type CreatableItemType } from "@/lib/item-types";
+import { SYSTEM_ITEM_TYPES, getItemTypeLabel, type SystemItemType } from "@/lib/item-types";
 
 interface NewItemDialogProps {
   // Names the button and is selected when the dialog opens. Without it, the button is "New Item".
-  type?: CreatableItemType;
+  type?: SystemItemType;
 }
 
 export function NewItemDialog({ type }: NewItemDialogProps) {
@@ -40,7 +40,7 @@ export function NewItemDialog({ type }: NewItemDialogProps) {
           <DialogDescription>Choose a type and fill in the details.</DialogDescription>
         </DialogHeader>
         <NewItemForm
-          initialType={type ?? CREATABLE_ITEM_TYPES[0]}
+          initialType={type ?? SYSTEM_ITEM_TYPES[0]}
           pending={pending}
           startTransition={startTransition}
           onCreated={() => setOpen(false)}

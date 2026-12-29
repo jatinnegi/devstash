@@ -2,11 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
-import { createItem, getItemById, getItemKind, updateItem } from "@/lib/db/items";
+import {
+  createItem,
+  deleteItem,
+  getItemById,
+  getItemFile,
+  getItemKind,
+  isFileSaved,
+  updateItem,
+} from "@/lib/db/items";
 
 vi.mock("@/lib/db", () => ({
   prisma: {
-    item: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+    item: { create: vi.fn(), delete: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
     itemType: { findFirstOrThrow: vi.fn() },
     $transaction: vi.fn(),
   },
@@ -30,6 +38,7 @@ const ITEM_ROW = {
   language: "typescript",
   url: null,
   fileName: null,
+  fileSize: null,
   itemType: ITEM_TYPE,
   tags: [{ name: "auth" }, { name: "react" }],
   collections: [{ collection: { id: "col1", name: "React Patterns" } }],
@@ -69,6 +78,7 @@ describe("getItemById", () => {
       language: "typescript",
       url: null,
       fileName: null,
+      fileSize: null,
       itemType: ITEM_TYPE,
       tags: ["auth", "react"],
       collections: [{ id: "col1", name: "React Patterns" }],
@@ -93,6 +103,67 @@ describe("getItemKind", () => {
     findFirst.mockResolvedValue(null);
 
     expect(await getItemKind("user1", "item1")).toBeNull();
+  });
+});
+
+describe("getItemFile", () => {
+  it("only looks for the file among the user's own items", async () => {
+    findFirst.mockResolvedValue({ fileUrl: "user1/a.pdf", fileName: "Report.pdf" } as never);
+
+    expect(await getItemFile("user1", "item1")).toEqual({
+      key: "user1/a.pdf",
+      fileName: "Report.pdf",
+    });
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "item1", userId: "user1" } }),
+    );
+  });
+
+  it.each([null, { fileUrl: null, fileName: null }])("returns null for %j", async (item) => {
+    findFirst.mockResolvedValue(item as never);
+
+    expect(await getItemFile("user1", "item1")).toBeNull();
+  });
+});
+
+describe("isFileSaved", () => {
+  it.each([
+    [{ id: "item1" }, true],
+    [null, false],
+  ])("returns whether the user has an item with the file (%j)", async (item, expected) => {
+    findFirst.mockResolvedValue(item as never);
+
+    expect(await isFileSaved("user1", "user1/a.pdf")).toBe(expected);
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: "user1", fileUrl: "user1/a.pdf" } }),
+    );
+  });
+});
+
+describe("deleteItem", () => {
+  const deleteOne = vi.mocked(prisma.item.delete);
+
+  it("only deletes the user's own item and returns the key of its file", async () => {
+    deleteOne.mockResolvedValue({ fileUrl: "user1/a.pdf" } as never);
+
+    expect(await deleteItem("user1", "item1")).toEqual({ fileKey: "user1/a.pdf" });
+    expect(deleteOne).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "item1", userId: "user1" } }),
+    );
+  });
+
+  it("returns null when the item doesn't exist or belongs to someone else", async () => {
+    deleteOne.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError("Not found", { code: "P2025", clientVersion: "7" }),
+    );
+
+    expect(await deleteItem("user1", "item1")).toBeNull();
+  });
+
+  it("passes other database errors on", async () => {
+    deleteOne.mockRejectedValue(new Error("database down"));
+
+    await expect(deleteItem("user1", "item1")).rejects.toThrow("database down");
   });
 });
 

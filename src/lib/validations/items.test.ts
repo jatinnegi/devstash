@@ -14,16 +14,33 @@ describe("itemIdSchema", () => {
 });
 
 describe("createItemSchema", () => {
-  it.each(["snippet", "prompt", "command", "note", "link"])("accepts the type %s", (type) => {
+  it.each(["snippet", "prompt", "command", "note", "link", "file", "image"])("accepts the type %s", (type) => {
     expect(createItemSchema.safeParse({ type, title: "Title", tags: [] }).success).toBe(true);
   });
 
-  it.each(["file", "image", "custom", undefined])("rejects the type %s", (type) => {
+  it.each(["custom", undefined])("rejects the type %s", (type) => {
     const result = createItemSchema.safeParse({ type, title: "Title", tags: [] });
     expect(result.error && z.flattenError(result.error).fieldErrors).toEqual({
       type: ["Choose a type"],
     });
   });
+});
+
+describe("createItemSchema file", () => {
+  const INPUT = { type: "file", title: "Title", tags: [] };
+
+  it("accepts an uploaded file", () => {
+    const file = { key: "user1/abc.pdf", name: "Report.pdf" };
+    expect(createItemSchema.parse({ ...INPUT, file }).file).toEqual(file);
+  });
+
+  it.each([{ key: "", name: "a.pdf" }, { key: "user1/abc.pdf", name: "../a.pdf" }, "a.pdf"])(
+    "rejects %j",
+    (file) => {
+      const result = createItemSchema.safeParse({ ...INPUT, file });
+      expect(result.error && z.flattenError(result.error).fieldErrors).toHaveProperty("file");
+    },
+  );
 });
 
 describe("updateItemSchema", () => {

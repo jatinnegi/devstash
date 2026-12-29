@@ -6,7 +6,7 @@ import { NewItemDialog } from "@/components/items/NewItemDialog";
 import { TypeIcon } from "@/components/shared/TypeIcon";
 import { getItemsByType, getItemTypeBySlug } from "@/lib/db/items";
 import { getCurrentUserId } from "@/lib/db/user";
-import { getCreatableItemType, getItemTypeClasses, getItemTypeLabel } from "@/lib/item-types";
+import { getSystemItemType, getItemTypeClasses, getItemTypeLabel } from "@/lib/item-types";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata({ params }: PageProps<"/items/[type]">): Promise<Metadata> {
@@ -23,7 +23,7 @@ export default async function ItemsPage({ params }: PageProps<"/items/[type]">) 
   }
 
   const items = await getItemsByType(userId, itemType.id);
-  const creatableType = getCreatableItemType(itemType.slug);
+  const systemType = getSystemItemType(itemType.slug);
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 pb-10">
@@ -44,7 +44,7 @@ export default async function ItemsPage({ params }: PageProps<"/items/[type]">) 
             {items.length} {items.length === 1 ? "item" : "items"}
           </p>
         </div>
-        {creatableType && <NewItemDialog type={creatableType} />}
+        {systemType && <NewItemDialog type={systemType} />}
       </header>
 
       <ItemList items={items} emptyMessage={`No ${itemType.slug} yet.`} />

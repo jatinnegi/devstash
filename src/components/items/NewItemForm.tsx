@@ -4,20 +4,19 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type TransitionStartFunction } from "react";
 import { toast } from "sonner";
 
-import { createItem } from "@/actions/items";
-import {
-  EMPTY_ITEM_FORM,
-  toItemInput,
-  type ItemFormErrors,
-} from "@/components/items/item-form";
+import { createItem, type CreateItemFieldErrors } from "@/actions/items";
+import { FileUpload } from "@/components/items/FileUpload";
+import { EMPTY_ITEM_FORM, toItemInput } from "@/components/items/item-form";
 import { ItemFormFields } from "@/components/items/ItemFormFields";
 import { ItemTypePicker } from "@/components/items/ItemTypePicker";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
-import { getItemTypeFields, type CreatableItemType } from "@/lib/item-types";
+import { useFileUpload } from "@/hooks/useFileUpload";
+import { isFileItemTypeName } from "@/lib/file-types";
+import { getItemTypeFields, type SystemItemType } from "@/lib/item-types";
 
 interface NewItemFormProps {
-  initialType: CreatableItemType;
+  initialType: SystemItemType;
   pending: boolean;
   startTransition: TransitionStartFunction;
   onCreated: () => void;
@@ -34,20 +33,30 @@ export function NewItemForm({
   const [type, setType] = useState(initialType);
   // Kept when the type changes, so switching back and forth loses nothing.
   const [values, setValues] = useState(EMPTY_ITEM_FORM);
-  const [errors, setErrors] = useState<ItemFormErrors>({});
+  const [errors, setErrors] = useState<CreateItemFieldErrors>({});
+
+  const upload = useFileUpload();
 
   const fields = getItemTypeFields({ contentType: type.contentType, typeName: type.name });
 
-  function handleTypeChange(nextType: CreatableItemType) {
+  function handleTypeChange(nextType: SystemItemType) {
     setType(nextType);
     setErrors({});
+    // Files and images accept different files.
+    upload.remove();
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     startTransition(async () => {
       try {
-        const result = await createItem({ type: type.name, ...toItemInput(values, fields) });
+        const result = await createItem({
+          type: type.name,
+          ...toItemInput(values, fields),
+          ...(upload.state.status === "done" && {
+            file: { key: upload.state.key, name: upload.state.file.name },
+          }),
+        });
         if (result.success) {
           toast.success("Item created");
           onCreated();
@@ -69,6 +78,15 @@ export function NewItemForm({
       <div className="-mx-4 min-h-0 overflow-y-auto px-4 pt-1 pb-4">
         <fieldset disabled={pending} className="grid min-w-0 gap-4">
           <ItemTypePicker value={type} onChange={handleTypeChange} />
+          {isFileItemTypeName(type.name) && (
+            <FileUpload
+              typeName={type.name}
+              upload={upload}
+              errors={errors.file}
+              disabled={pending}
+              onChange={() => setErrors((prev) => ({ ...prev, file: undefined }))}
+            />
+          )}
           <ItemFormFields
             fields={fields}
             values={values}
@@ -82,7 +100,7 @@ export function NewItemForm({
         <DialogClose render={<Button variant="outline" />} disabled={pending}>
           Cancel
         </DialogClose>
-        <Button type="submit" disabled={pending || !values.title.trim()}>
+        <Button type="submit" disabled={pending || !values.title.trim() || upload.state.status === "uploading"}>
           {pending ? "Creating…" : "Create item"}
         </Button>
       </DialogFooter>

@@ -1,10 +1,10 @@
 "use client";
 
-import { Copy, Pencil, Pin, Star } from "lucide-react";
+import { Copy, Download, Pencil, Pin, Star } from "lucide-react";
 
 import { DeleteItemDialog } from "@/components/items/DeleteItemDialog";
 import { copyToClipboard } from "@/components/shared/copy-to-clipboard";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { DashboardItem } from "@/types/dashboard";
 
@@ -12,6 +12,8 @@ interface ItemActionBarProps {
   item: DashboardItem | null;
   // Null while loading and for items without text (files and images).
   copyText: string | null;
+  // Only for files and images, where it replaces Copy.
+  downloadUrl: string | null;
   // Null while loading, because editing needs the full item.
   onEdit: (() => void) | null;
   // Null while loading.
@@ -19,7 +21,13 @@ interface ItemActionBarProps {
 }
 
 // Favorite and Pin just show the item's state so far.
-export function ItemActionBar({ item, copyText, onEdit, onDeleted }: ItemActionBarProps) {
+export function ItemActionBar({
+  item,
+  copyText,
+  downloadUrl,
+  onEdit,
+  onDeleted,
+}: ItemActionBarProps) {
   return (
     <div className="-mx-2 flex items-center gap-1">
       <Button
@@ -37,10 +45,27 @@ export function ItemActionBar({ item, copyText, onEdit, onDeleted }: ItemActionB
         <Pin className={cn(item?.isPinned && "fill-current")} />
         Pin
       </Button>
-      <Button variant="ghost" disabled={!copyText} onClick={() => copyText && copyToClipboard(copyText)}>
-        <Copy />
-        Copy
-      </Button>
+      {downloadUrl ? (
+        <a
+          href={downloadUrl}
+          download
+          aria-label="Download"
+          className={buttonVariants({ variant: "ghost" })}
+        >
+          <Download />
+          {/* Too long for phones, where it would push the last button off the screen. */}
+          <span className="hidden sm:inline">Download</span>
+        </a>
+      ) : (
+        <Button
+          variant="ghost"
+          disabled={!copyText}
+          onClick={() => copyText && copyToClipboard(copyText)}
+        >
+          <Copy />
+          Copy
+        </Button>
+      )}
       <Button
         variant="ghost"
         className="ml-auto"
