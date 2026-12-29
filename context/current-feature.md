@@ -1,10 +1,38 @@
-# Current Feature
+# Current Feature: Markdown Editor
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- New `MarkdownEditor` component with Write and Preview tabs, used for notes and prompts only
+- Edit mode starts on Write, with Preview available; read-only mode shows only Preview
+- Replaces the textarea in the New Item dialog and the item drawer's edit mode, and the plain text in the drawer's view mode
+- Preview renders GitHub Flavored Markdown with `react-markdown` and `remark-gfm`
+- Header with a copy button, in the same style as `CodeEditor`
+- Height grows with the content up to 400px, like `CodeEditor`
+- Preview styles in a custom CSS class (`.markdown-preview`) that work in light and dark mode:
+  - Headings h1–h6 clearly different in size and weight
+  - Code blocks with a light/dark background and monospace font; inline code with a subtle background
+  - Ordered and unordered lists with indentation and markers
+  - Blockquotes with a left border accent
+  - Blue links with a hover state
+  - Tables with borders and a header background
+- Snippets and commands keep `CodeEditor`, unchanged
+
 ## Notes
+
+- Spec: `context/features/markdown-editor-spec.md`
+- Integration points: `src/components/items/ItemFormFields.tsx` (shared by the New Item dialog and the drawer's edit form) and `src/components/items/ItemDetails.tsx` (drawer view mode)
+- The spec says to switch themes "based on app theme setting", but there is no such setting yet: the theme follows the OS through `prefers-color-scheme`. Building `.markdown-preview` on the theme tokens in `globals.css` covers this, and a later manual setting too
+- `TextareaField` stays, the description field still uses it
+- No shadcn `tabs` component yet; add it with the CLI
+- New dependencies: `react-markdown`, `remark-gfm`, `remark-breaks` (not in the spec, added on request: keeps single line breaks, which prompts often rely on)
+- Content is user input: keep `react-markdown`'s default of not rendering raw HTML
+- `getItemTypeFields` treats every text type that isn't a snippet or command alike, so future custom text types would get the Markdown editor too
+- The overview (§2, §5.1) needs an update: it says prompts and notes use a plain textarea for now
+- No server action, validation or database changes; unit tests only for new utilities in `src/lib`, if any (no component tests)
 
 ## History
 

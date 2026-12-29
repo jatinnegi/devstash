@@ -1,6 +1,7 @@
 import { Tag } from "lucide-react";
 
 import { CodeEditor } from "@/components/editor/CodeEditor";
+import { MarkdownEditor } from "@/components/editor/MarkdownEditor";
 import { DetailSection } from "@/components/items/DetailSection";
 import { ItemMetadata } from "@/components/items/ItemMetadata";
 import { Badge } from "@/components/ui/badge";
@@ -44,9 +45,7 @@ export function ItemDetails({ item }: { item: ItemDetail }) {
           {isCode ? (
             <CodeEditor label="Content" value={item.content} language={item.language} />
           ) : (
-            <pre className="rounded-lg border bg-muted/50 p-4 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
-              {item.content}
-            </pre>
+            <MarkdownEditor label="Content" value={item.content} />
           )}
         </DetailSection>
       )}

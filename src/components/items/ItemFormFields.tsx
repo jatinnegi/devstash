@@ -1,5 +1,6 @@
 import { FormField } from "@/components/auth/FormField";
 import { CodeEditorField } from "@/components/editor/CodeEditorField";
+import { MarkdownEditorField } from "@/components/editor/MarkdownEditorField";
 import type { ItemFormErrors, ItemFormValues } from "@/components/items/item-form";
 import { TextareaField } from "@/components/items/TextareaField";
 import type { ItemTypeFields } from "@/lib/item-types";
@@ -9,7 +10,7 @@ interface ItemFormFieldsProps {
   values: ItemFormValues;
   errors: ItemFormErrors;
   onChange: (name: keyof ItemFormValues, value: string) => void;
-  // The form's fieldset disables the other inputs, but not the code editor.
+  // The form's fieldset disables the other inputs, but not the look of the editors.
   disabled: boolean;
   autoFocusTitle?: boolean;
 }
@@ -38,11 +39,12 @@ export function ItemFormFields({
       <TextareaField label="Description" {...getFieldProps("description")} />
       {fields.url && <FormField label="URL" type="url" required {...getFieldProps("url")} />}
       {fields.content && !fields.language && (
-        <TextareaField
+        <MarkdownEditorField
           label="Content"
-          required
-          className="min-h-48 font-mono text-xs md:text-xs"
-          {...getFieldProps("content")}
+          value={values.content}
+          errors={errors.content}
+          disabled={disabled}
+          onChange={(value) => onChange("content", value)}
         />
       )}
       {fields.content && fields.language && (
