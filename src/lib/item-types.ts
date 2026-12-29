@@ -79,6 +79,12 @@ export const CREATABLE_ITEM_TYPES = SYSTEM_ITEM_TYPES.filter(
   (type): type is CreatableItemType => type.contentType !== "FILE",
 );
 
+// The type of an `/items/[type]` page, if items of that type can be created. By slug, because a
+// custom type can share its name with a system type but not its page.
+export function getCreatableItemType(slug: string): CreatableItemType | undefined {
+  return CREATABLE_ITEM_TYPES.find((type) => type.slug === slug);
+}
+
 // Display order of item types in the sidebar. Unknown (custom) types go last.
 const ITEM_TYPE_DISPLAY_ORDER = [
   "snippet",
@@ -95,9 +101,9 @@ export function getItemTypeSortIndex(typeName: string): number {
   return index === -1 ? ITEM_TYPE_DISPLAY_ORDER.length : index;
 }
 
-// Display name of a type, from its plural slug: "snippets" → "Snippets".
-export function getItemTypeLabel(slug: string): string {
-  return slug.charAt(0).toUpperCase() + slug.slice(1);
+// Display name of a type, from its slug or name: "snippets" → "Snippets", "snippet" → "Snippet".
+export function getItemTypeLabel(slugOrName: string): string {
+  return slugOrName.charAt(0).toUpperCase() + slugOrName.slice(1);
 }
 
 const PRO_ITEM_TYPE_NAMES: readonly string[] = SYSTEM_ITEM_TYPES.filter(

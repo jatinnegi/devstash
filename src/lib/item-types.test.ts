@@ -2,6 +2,7 @@ import { File, Terminal } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
 import {
+  getCreatableItemType,
   getItemTypeClasses,
   getItemTypeFields,
   getItemTypeIcon,
@@ -32,6 +33,22 @@ describe("getItemTypeSortIndex", () => {
 describe("getItemTypeLabel", () => {
   it("capitalizes the slug", () => {
     expect(getItemTypeLabel("snippets")).toBe("Snippets");
+  });
+});
+
+describe("getCreatableItemType", () => {
+  it.each([
+    ["snippets", "snippet"],
+    ["prompts", "prompt"],
+    ["commands", "command"],
+    ["notes", "note"],
+    ["links", "link"],
+  ])("finds the type of /items/%s", (slug, name) => {
+    expect(getCreatableItemType(slug)?.name).toBe(name);
+  });
+
+  it.each(["files", "images", "my-snippets", "snippet"])("has no type for /items/%s", (slug) => {
+    expect(getCreatableItemType(slug)).toBeUndefined();
   });
 });
 

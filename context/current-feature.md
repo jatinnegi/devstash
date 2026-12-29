@@ -1,10 +1,25 @@
-# Current Feature
+# Current Feature: Type-Specific New Item Button
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Each `/items/[type]` page has a button named after its type: "New Snippet", "New Prompt", "New Command", "New Note", "New Link"
+- The button opens the existing New Item dialog with that type already selected
+- The type can still be changed in the dialog
+- The "New Item" button in the top bar keeps working as it does now, starting on Snippet
+
 ## Notes
+
+- Requested inline, no spec file
+- Labels use the singular type name ("New Command", not "New Commands"), because the dialog creates one item
+- No button on the Files and Images pages: both need uploads, which don't exist yet, so the dialog can't create them (`CREATABLE_ITEM_TYPES` in `src/lib/item-types.ts`). The same goes for custom types
+- The button goes on the right side of the page header in `src/app/(app)/items/[type]/page.tsx`; `loading.tsx` may need a matching placeholder
+- `NewItemDialog` has a fixed trigger button and `NewItemForm` always starts on the first creatable type; both need to accept a starting type
+- No changes to the server action, validation or database
+- Unit tests only for new utilities in `src/lib`, if any (no component tests)
 
 ## History
 

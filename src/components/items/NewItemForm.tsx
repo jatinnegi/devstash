@@ -14,22 +14,24 @@ import { ItemFormFields } from "@/components/items/ItemFormFields";
 import { ItemTypePicker } from "@/components/items/ItemTypePicker";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
-import {
-  CREATABLE_ITEM_TYPES,
-  getItemTypeFields,
-  type CreatableItemType,
-} from "@/lib/item-types";
+import { getItemTypeFields, type CreatableItemType } from "@/lib/item-types";
 
 interface NewItemFormProps {
+  initialType: CreatableItemType;
   pending: boolean;
   startTransition: TransitionStartFunction;
   onCreated: () => void;
 }
 
 // The server validates the values.
-export function NewItemForm({ pending, startTransition, onCreated }: NewItemFormProps) {
+export function NewItemForm({
+  initialType,
+  pending,
+  startTransition,
+  onCreated,
+}: NewItemFormProps) {
   const router = useRouter();
-  const [type, setType] = useState<CreatableItemType>(CREATABLE_ITEM_TYPES[0]);
+  const [type, setType] = useState(initialType);
   // Kept when the type changes, so switching back and forth loses nothing.
   const [values, setValues] = useState(EMPTY_ITEM_FORM);
   const [errors, setErrors] = useState<ItemFormErrors>({});

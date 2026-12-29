@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ItemList } from "@/components/items/ItemList";
+import { NewItemDialog } from "@/components/items/NewItemDialog";
 import { TypeIcon } from "@/components/shared/TypeIcon";
 import { getItemsByType, getItemTypeBySlug } from "@/lib/db/items";
 import { getCurrentUserId } from "@/lib/db/user";
-import { getItemTypeClasses, getItemTypeLabel } from "@/lib/item-types";
+import { getCreatableItemType, getItemTypeClasses, getItemTypeLabel } from "@/lib/item-types";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata({ params }: PageProps<"/items/[type]">): Promise<Metadata> {
@@ -22,6 +23,7 @@ export default async function ItemsPage({ params }: PageProps<"/items/[type]">) 
   }
 
   const items = await getItemsByType(userId, itemType.id);
+  const creatableType = getCreatableItemType(itemType.slug);
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 pb-10">
@@ -34,7 +36,7 @@ export default async function ItemsPage({ params }: PageProps<"/items/[type]">) 
         >
           <TypeIcon icon={itemType.icon} className="size-5" color={itemType.color} />
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1 className="text-3xl font-semibold tracking-tight">
             {getItemTypeLabel(itemType.slug)}
           </h1>
@@ -42,6 +44,7 @@ export default async function ItemsPage({ params }: PageProps<"/items/[type]">) 
             {items.length} {items.length === 1 ? "item" : "items"}
           </p>
         </div>
+        {creatableType && <NewItemDialog type={creatableType} />}
       </header>
 
       <ItemList items={items} emptyMessage={`No ${itemType.slug} yet.`} />
