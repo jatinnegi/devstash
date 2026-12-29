@@ -204,7 +204,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 | image   | `/items/images`   | FILE         | `Image`      | `#ec4899` pink    | Pro  |
 
 - Items are viewed and edited in a **drawer**, not a separate page. Use a search param (`?item=<id>`) so drawers are deep-linkable.
-- Items are created in a **dialog**, opened with the "New Item" button in the top bar.
+- Items are created in a **dialog**, opened with the "New Item" button in the top bar or the button on a type's page ("New Snippet"), which selects that type.
 - Snippets and commands use a code editor (Monaco) with syntax highlighting and an optional `language`, for both viewing and editing. Prompts and notes use a plain textarea for now, and a Markdown editor later.
 
 ### 5.2 Collections
