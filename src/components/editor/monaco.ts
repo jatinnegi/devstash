@@ -19,51 +19,19 @@ import "monaco-editor/features/wordOperations/register";
 // imports that can't be resolved in a snippet.
 import "monaco-editor/languages/definitions/register.all";
 
-const LIGHT_THEME = "devstash-light";
-const DARK_THEME = "devstash-dark";
+import { MONACO_THEMES } from "@/components/editor/monaco-themes";
+import type { EditorColorTheme } from "@/lib/editor-preferences";
 
-// Transparent, so the editor shows the background of its frame.
-const TRANSPARENT = "#00000000";
+// Not the plain name, because "vs" and "vs-dark" are Monaco's own themes.
+const getThemeName = (theme: string) => `devstash-${theme}`;
 
-editor.defineTheme(LIGHT_THEME, {
-  base: "vs",
-  inherit: true,
-  rules: [],
-  colors: {
-    "editor.background": TRANSPARENT,
-    "editorGutter.background": TRANSPARENT,
-    "editorLineNumber.foreground": "#a1a1a1",
-    "editorLineNumber.activeForeground": "#525252",
-    "editor.lineHighlightBackground": "#0000000a",
-    "editor.lineHighlightBorder": TRANSPARENT,
-    "scrollbar.shadow": TRANSPARENT,
-    "scrollbarSlider.background": "#00000026",
-    "scrollbarSlider.hoverBackground": "#00000040",
-    "scrollbarSlider.activeBackground": "#00000059",
-  },
-});
-
-editor.defineTheme(DARK_THEME, {
-  base: "vs-dark",
-  inherit: true,
-  rules: [],
-  colors: {
-    "editor.background": TRANSPARENT,
-    "editorGutter.background": TRANSPARENT,
-    "editorLineNumber.foreground": "#737373",
-    "editorLineNumber.activeForeground": "#d4d4d4",
-    "editor.lineHighlightBackground": "#ffffff0a",
-    "editor.lineHighlightBorder": TRANSPARENT,
-    "scrollbar.shadow": TRANSPARENT,
-    "scrollbarSlider.background": "#ffffff26",
-    "scrollbarSlider.hoverBackground": "#ffffff40",
-    "scrollbarSlider.activeBackground": "#ffffff59",
-  },
-});
+for (const [theme, data] of Object.entries(MONACO_THEMES)) {
+  editor.defineTheme(getThemeName(theme), data);
+}
 
 // All editors share one theme.
-function setEditorTheme(dark: boolean) {
-  editor.setTheme(dark ? DARK_THEME : LIGHT_THEME);
+function setEditorTheme(theme: EditorColorTheme) {
+  editor.setTheme(getThemeName(theme));
 }
 
 // Monaco measures characters when an editor is created, which can be before the font has loaded.

@@ -32,6 +32,8 @@ model User {
   stripeCustomerId     String? @unique
   stripeSubscriptionId String? @unique
 
+  editorPreferences Json? // null until the user changes one (src/lib/editor-preferences.ts)
+
   accounts    Account[]
   sessions    Session[]
   items       Item[]
