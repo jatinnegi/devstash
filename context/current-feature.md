@@ -1,10 +1,21 @@
-# Current Feature
+# Current Feature: Quick Copy on Item Cards
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Item cards on the dashboard and the `/items/[type]` pages have a copy icon button that copies the item without opening the drawer
+- Copies the same text as Copy in the drawer: the content, or the URL for links
+- A toast confirms the copy or reports a failure; the button shows when it is still loading
+- Works with mouse, keyboard and touch
+
 ## Notes
+
+- File and image items have no text to copy, so their cards stay as they are (file cards keep the download button)
+- The lists don't load content (no paging, and content has no size limit), so the text is loaded on click from `GET /api/items/[id]`
+- Safari only allows clipboard writes that start during the click, so the clipboard gets a promise instead of waiting for the text first
 
 ## History
 
