@@ -1,10 +1,29 @@
-# Current Feature
+# Current Feature: Handle Failed Requests and Add Error Pages
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Change password: if the request fails (connection dropped, server unreachable), an error toast appears, the dialog stays open with the typed values, and the button works again
+- Delete account: if the request fails, an error toast appears, the dialog closes as it does for other errors, and the page stays usable
+- Resend verification button: a failed request shows an error toast instead of replacing the page
+- Successful requests work as before: changing the password still redirects to `/sign-in?reset=1`, deleting the account to `/sign-in?deleted=1`
+- Error page for the app pages: when loading the dashboard, an items page or the profile fails, a message with "Try again" shows in the main area while the sidebar and top bar stay
+- Error page for the auth pages, shown below the logo like the forms
+- Fallback error page for failures outside those two, such as loading the sidebar
+- "Try again" loads the page again without a full reload; no error page shows technical details
+
 ## Notes
+
+- From the 2026-12-30 code scan (finding 2). An error thrown inside `startTransition(async …)` goes to the nearest error page, and the app has none, so Next's default error screen replaces everything. History also notes Neon connection errors while loading `/profile`.
+- Follow the item dialogs (`DeleteItemDialog`, `ItemEditForm`), which already catch failed requests and show a toast.
+- A successful `changePassword` or `deleteAccount` reaches the client as a Next.js redirect error, so the `catch` must call `unstable_rethrow(error)` first. Otherwise a success would show an error toast and not redirect.
+- If only the response is lost, the password may already be changed or the account deleted, so the message must not claim that nothing happened.
+- Files: `error.tsx` in `src/app/(app)/`, `src/app/(auth)/` and `src/app/` with one shared component. An `error.tsx` doesn't catch errors from the layout next to it, which is why the sidebar needs the one in `src/app/`. Use the `retry` prop (stable since Next.js 16.3), which fetches again, not `reset`.
+- Not included: `global-error.tsx`, because the root layout loads no data; the sign-in, forgot password and reset password forms, the GitHub button and sign out, where a dropped connection will show the new error page instead of a toast.
+- No server action, validation or database changes expected, so no new unit tests. Verify in the browser with blocked requests; don't change the demo user's password or delete a real account.
 
 ## History
 

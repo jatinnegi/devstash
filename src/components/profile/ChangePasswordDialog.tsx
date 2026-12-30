@@ -1,6 +1,7 @@
 "use client";
 
 import { KeyRound } from "lucide-react";
+import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -48,15 +49,26 @@ export function ChangePasswordDialog() {
     }
 
     startTransition(async () => {
-      // Redirects to `/sign-in` on success, so a result means it failed.
-      const result = await changePassword(parsed.data);
-      if (result?.rateLimited) {
+      try {
+        // Redirects to `/sign-in` on success, so a result means it failed.
+        const result = await changePassword(parsed.data);
+        if (result?.rateLimited) {
+          setFieldErrors({});
+          setError(null);
+          toast.error(result.error);
+        } else if (result) {
+          setFieldErrors(result.fieldErrors ?? {});
+          setError(result.fieldErrors ? null : result.error);
+        }
+      } catch (error) {
+        // The redirect on success arrives as an error too.
+        unstable_rethrow(error);
         setFieldErrors({});
         setError(null);
-        toast.error(result.error);
-      } else if (result) {
-        setFieldErrors(result.fieldErrors ?? {});
-        setError(result.fieldErrors ? null : result.error);
+        // The password may have changed if only the response was lost.
+        toast.error(
+          "Could not confirm the change. Check your connection and that you're still signed in.",
+        );
       }
     });
   }
