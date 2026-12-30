@@ -1,10 +1,27 @@
-# Current Feature
+# Current Feature: Load the Markdown Renderer on Demand
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- The Markdown renderer (`react-markdown`, `remark-gfm`, `remark-breaks`) is no longer part of the JavaScript that every app page loads
+- It downloads the first time a preview is shown: opening a prompt or note in the item drawer, or opening the Preview tab in the New Item dialog or the drawer's edit mode
+- Opening a snippet, command, link, file or image, or only writing Markdown, doesn't download it
+- Until it has loaded, the preview area shows the plain Markdown text, so the content can be read right away
+- If it can't load, the plain text stays; no error page and no lost input, and showing a preview again retries
+- Once loaded, later previews show the formatted text at once, without a flash of plain text
+- The preview looks and works as before: headings, lists, tables, links, footnotes, line breaks, copy, the 400px limit, undo after a look at the preview
+
 ## Notes
+
+- From the 2026-12-30 code scan (finding 3). The item drawer (`(app)` layout) and the New Item dialog (`TopBar`) import `MarkdownEditor`, which imports `MarkdownPreview` directly, so every app page loads it.
+- Measured on the 2026-12-30 production build: `/dashboard` loads about 319 KB of JavaScript (gzipped, without the 39 KB polyfills that modern browsers skip). The chunk with the Markdown code is 68 KB of that, but it also holds the tabs and the editor itself, so the saving will be a bit smaller. Measure again after the change.
+- Load `MarkdownPreview` in `MarkdownEditor` with `import()`, like `useMonacoEditor` in `CodeEditor` (plain text while loading or after a failure). Only the import changes; `MarkdownPreview` itself stays as it is.
+- Plain `React.lazy` doesn't fit: a failed download would throw to the nearest error page, which for the drawer is the full-page one in `src/app/`.
+- Not included: loading the drawer or the New Item dialog itself on demand, syntax highlighting in previews.
+- Components only: no server action, validation or database changes, so no new unit tests expected. Verify in the browser on a production build (network requests, blocked download) with the demo data, without saving anything.
 
 ## History
 
