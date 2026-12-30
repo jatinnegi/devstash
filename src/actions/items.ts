@@ -3,6 +3,7 @@
 import * as z from "zod";
 
 import { auth } from "@/auth";
+import { ownsCollections } from "@/lib/db/collections";
 import {
   createItem as createItemInDb,
   deleteItem as deleteItemInDb,
@@ -62,6 +63,15 @@ function getMissingFieldErrors(kind: ItemKind, data: UpdateItemData): UpdateItem
   return null;
 }
 
+async function getCollectionErrors(
+  userId: string,
+  { collectionIds = [] }: UpdateItemData,
+): Promise<UpdateItemFieldErrors | null> {
+  return (await ownsCollections(userId, collectionIds))
+    ? null
+    : { collectionIds: ["A collection no longer exists. Remove it and try again."] };
+}
+
 // Drops fields the item's type doesn't have, so they stay unchanged.
 function pickTypeFields(kind: ItemKind, data: UpdateItemData): UpdateItemData {
   const fields = getItemTypeFields(kind);
@@ -69,6 +79,7 @@ function pickTypeFields(kind: ItemKind, data: UpdateItemData): UpdateItemData {
     title: data.title,
     description: data.description,
     tags: data.tags,
+    collectionIds: data.collectionIds,
     content: fields.content ? data.content : undefined,
     language: fields.language ? data.language : undefined,
     url: fields.url ? data.url : undefined,
@@ -124,9 +135,9 @@ export async function createItem(input: CreateItemInput): Promise<CreateItemResu
     // The schema only accepts the names in this list.
     const { contentType } = SYSTEM_ITEM_TYPES.find(({ name }) => name === type)!;
     const kind = { contentType, typeName: type };
-    const missing = getMissingFieldErrors(kind, data);
-    if (missing) {
-      return invalidFields(missing);
+    const errors = getMissingFieldErrors(kind, data) ?? (await getCollectionErrors(userId, data));
+    if (errors) {
+      return invalidFields(errors);
     }
 
     const fields = pickTypeFields(kind, data);
@@ -171,9 +182,10 @@ export async function updateItem(
     if (!kind) {
       return NOT_FOUND;
     }
-    const missing = getMissingFieldErrors(kind, parsed.data);
-    if (missing) {
-      return invalidFields(missing);
+    const errors =
+      getMissingFieldErrors(kind, parsed.data) ?? (await getCollectionErrors(userId, parsed.data));
+    if (errors) {
+      return invalidFields(errors);
     }
 
     const item = await updateItemInDb(userId, parsedId.data, pickTypeFields(kind, parsed.data));

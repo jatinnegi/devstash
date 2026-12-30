@@ -1,10 +1,29 @@
-# Current Feature
+# Current Feature: Add Items to Collections
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- The New Item dialog and the item drawer's edit mode have a "Collections" input for choosing one or more of the user's collections
+- The input is optional and available for every item type, including files and images
+- Creating an item adds it to the chosen collections
+- When editing, the item's current collections are already selected; saving adds and removes the item to match the selection
+- The server only accepts collections that belong to the signed-in user
+- After saving, the drawer's collections and the collection counts on the dashboard and in the sidebar update without a reload
+- If the user has no collections yet, the input says so
+- Unit tests for the changed server actions and validation
+
 ## Notes
+
+- From an inline description, no spec file
+- Out of scope: the `/collections` and `/collections/[id]` pages, so links to a collection still show a 404
+- No migration needed: the `ItemCollection` join table already exists, and `ItemDetail` already includes the item's collections
+- The overview (§4) already plans a `CollectionPicker` in `src/components/collections/`
+- The forms are client components and don't have the list of collections yet, so it needs a new read in `src/lib/db/collections.ts`
+- Both forms share their inputs (`ItemFormFields.tsx`, `item-form.ts`), and `createItemSchema` extends `updateItemSchema`
+- When editing, keep `addedAt` for collections the item stays in
 
 ## History
 

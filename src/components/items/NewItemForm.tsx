@@ -91,7 +91,7 @@ export function NewItemForm({
             fields={fields}
             values={values}
             errors={errors}
-            onChange={(name, value) => setValues((prev) => ({ ...prev, [name]: value }))}
+            onChange={(changes) => setValues((prev) => ({ ...prev, ...changes }))}
             disabled={pending}
           />
         </fieldset>

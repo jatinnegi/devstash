@@ -235,6 +235,16 @@ describe("createItem", () => {
     expect(await createItem("user1", KIND, DATA)).toEqual(await getItemById("user1", "item1"));
   });
 
+  it("adds the item to the given collections", async () => {
+    await createItem("user1", KIND, { ...DATA, collectionIds: ["col1", "col2"] });
+
+    const { data } = vi.mocked(prisma.item.create).mock.calls[0][0];
+    expect(data.collections).toMatchObject({
+      createMany: { data: [{ collectionId: "col1" }, { collectionId: "col2" }] },
+    });
+    expect(data).not.toHaveProperty("collectionIds");
+  });
+
   it("creates nothing when the system type is missing", async () => {
     findType.mockRejectedValue(new Error("No record found"));
 
@@ -276,6 +286,27 @@ describe("updateItem", () => {
       }),
     );
   });
+
+  it("leaves the collections unchanged when none are given", async () => {
+    await updateItem("user1", "item1", DATA);
+
+    expect(vi.mocked(prisma.item.update).mock.calls[0][0].data.collections).toBeUndefined();
+  });
+
+  it.each([[["col1", "col2"]], [[]]])(
+    "removes the item from all collections except %j and keeps existing rows",
+    async (collectionIds) => {
+      await updateItem("user1", "item1", { ...DATA, collectionIds });
+
+      expect(vi.mocked(prisma.item.update).mock.calls[0][0].data.collections).toEqual({
+        deleteMany: { collectionId: { notIn: collectionIds } },
+        createMany: {
+          data: collectionIds.map((collectionId) => ({ collectionId })),
+          skipDuplicates: true,
+        },
+      });
+    },
+  );
 
   it("returns the updated item in the same shape as getItemById", async () => {
     findFirst.mockResolvedValue(ITEM_ROW as never);

@@ -3,8 +3,10 @@ import * as z from "zod";
 import { SYSTEM_ITEM_TYPES } from "@/lib/item-types";
 import { fileNameSchema } from "@/lib/validations/uploads";
 
-// Item IDs are cuids: letters and digits only.
-export const itemIdSchema = z.string().regex(/^[a-z0-9]{1,64}$/i);
+// IDs are cuids: letters and digits only.
+const ID_PATTERN = /^[a-z0-9]{1,64}$/i;
+
+export const itemIdSchema = z.string().regex(ID_PATTERN);
 
 // Short text where an empty value means "not set".
 export const optionalText = z
@@ -41,6 +43,11 @@ export const updateItemSchema = z.object({
   tags: z
     .array(z.string().trim().min(1, { error: "Tags can't be empty" }))
     .transform((tags) => [...new Set(tags)]),
+  // All collections the item should be in. The actions check that they belong to the user.
+  collectionIds: z
+    .array(z.string().regex(ID_PATTERN, { error: "Choose from your collections" }))
+    .transform((ids) => [...new Set(ids)])
+    .optional(),
 });
 
 // The same rules as for editing. Fields left out are saved as empty.

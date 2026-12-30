@@ -1,5 +1,7 @@
+import type { UpdateItemFieldErrors } from "@/actions/items";
 import type { ItemTypeFields } from "@/lib/item-types";
 import { formatTags, parseTags } from "@/lib/tags";
+import type { CollectionSummary } from "@/types/collections";
 import type { ItemDetail } from "@/types/items";
 
 // What the user typed, for both creating and editing an item.
@@ -10,9 +12,10 @@ export interface ItemFormValues {
   language: string;
   url: string;
   tags: string;
+  collections: CollectionSummary[];
 }
 
-export type ItemFormErrors = Partial<Record<keyof ItemFormValues, string[]>>;
+export type ItemFormErrors = UpdateItemFieldErrors;
 
 export const EMPTY_ITEM_FORM: ItemFormValues = {
   title: "",
@@ -21,6 +24,7 @@ export const EMPTY_ITEM_FORM: ItemFormValues = {
   language: "",
   url: "",
   tags: "",
+  collections: [],
 };
 
 export function getItemFormValues(item: ItemDetail): ItemFormValues {
@@ -31,6 +35,7 @@ export function getItemFormValues(item: ItemDetail): ItemFormValues {
     language: item.language ?? "",
     url: item.url ?? "",
     tags: formatTags(item.tags),
+    collections: item.collections,
   };
 }
 
@@ -40,6 +45,7 @@ export function toItemInput(values: ItemFormValues, fields: ItemTypeFields) {
     title: values.title,
     description: values.description,
     tags: parseTags(values.tags),
+    collectionIds: values.collections.map(({ id }) => id),
     ...(fields.content && { content: values.content }),
     ...(fields.language && { language: values.language }),
     ...(fields.url && { url: values.url.trim() || null }),
