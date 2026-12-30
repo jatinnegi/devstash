@@ -1,10 +1,45 @@
-# Current Feature
+# Current Feature: Global Search / Command Palette
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Cmd+K (Mac) / Ctrl+K (Windows) opens a global command palette
+- Clicking the top bar's search input opens the palette too; its placeholder shows a ⌘K hint
+- Fuzzy search across all of the user's items (title, type, tags, content preview) and collections (name)
+- Content preview is searchable only when `canUsePro` allows it: everyone while `ENFORCE_PLAN_LIMITS` is off (development), Pro users only when it is on (production)
+- Results are grouped into an Items section and a Collections section
+- Items show their type icon, collections show their item count
+- The letters that matched are shown in bold, so it's clear why a result was found (added during implementation)
+- Keyboard navigation: arrow keys to move, Enter to select
+- Selecting an item opens the item drawer; selecting a collection opens its page
+
 ## Notes
+
+Spec: `context/features/global-search-spec.md`
+
+From the spec:
+
+- Use the shadcn `command` component (`cmdk`)
+- Fuzzy search runs in the browser, with no server round trips
+- Searchable data is fetched in advance when the app loads
+- Search data: items (id, title, type, content preview), collections (id, name, item count); tags added, see Decisions
+- Reuse the existing data fetching functions
+
+From the code:
+
+- `TopBar` already has a display-only search input with a ⌘K hint
+- The `(app)` layout already shares collections with the item forms without awaiting them (`CollectionOptionsProvider`); the search data can follow the same pattern, so `router.refresh()` updates it after every change
+- `TopBar` is outside `ItemDrawerProvider`, so the provider has to move up for the palette to open the drawer; `openItem` also expects a full `DashboardItem`, which the search data doesn't have
+- No existing function returns all items or a content preview, and `getCollectionOptions` has no item count, so the reads in `src/lib/db` need an addition; it must load only the start of the content, because content has no size limit
+
+Decisions:
+
+- Tags are searchable for everyone (not in the spec, but in overview §5.3)
+- The plan check runs on the server: without Pro access, the content preview is never sent to the browser
+- Free users search title, tags and type, as in overview §5.3
 
 ## History
 

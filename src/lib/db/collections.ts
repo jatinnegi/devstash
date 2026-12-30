@@ -5,7 +5,7 @@ import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { getCollectionTypes, getDominantType, ITEM_TYPE_SELECT } from "@/lib/db/collection-types";
 import type { CreateCollectionData, UpdateCollectionData } from "@/lib/validations/collections";
-import type { CollectionDetails, CollectionSummary } from "@/types/collections";
+import type { CollectionDetails, CollectionOption, CollectionSummary } from "@/types/collections";
 import type { DashboardCollection } from "@/types/dashboard";
 import type { SidebarCollection, SidebarCollections } from "@/types/sidebar";
 
@@ -126,13 +126,14 @@ export async function getCollectionStats(userId: string): Promise<CollectionStat
   return { collections, favoriteCollections };
 }
 
-// All of the user's collections by name, for choosing which ones an item is in.
-export async function getCollectionOptions(userId: string): Promise<CollectionSummary[]> {
-  return prisma.collection.findMany({
+// All of the user's collections by name, for choosing which ones an item is in and for the search.
+export async function getCollectionOptions(userId: string): Promise<CollectionOption[]> {
+  const collections = await prisma.collection.findMany({
     where: { userId },
     orderBy: { name: "asc" },
-    select: { id: true, name: true },
+    select: { id: true, name: true, _count: { select: { items: true } } },
   });
+  return collections.map(({ id, name, _count }) => ({ id, name, itemCount: _count.items }));
 }
 
 // Whether all of these collections (without duplicates) exist and belong to the user.

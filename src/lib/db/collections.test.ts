@@ -157,10 +157,13 @@ describe("deleteCollection", () => {
 
 describe("getCollectionOptions", () => {
   it("returns only the user's own collections, sorted by name", async () => {
-    const collections = [{ id: "col1", name: "DevOps" }];
-    vi.mocked(prisma.collection.findMany).mockResolvedValue(collections as never);
+    vi.mocked(prisma.collection.findMany).mockResolvedValue([
+      { id: "col1", name: "DevOps", _count: { items: 3 } },
+    ] as never);
 
-    expect(await getCollectionOptions("user1")).toEqual(collections);
+    expect(await getCollectionOptions("user1")).toEqual([
+      { id: "col1", name: "DevOps", itemCount: 3 },
+    ]);
     expect(prisma.collection.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: "user1" }, orderBy: { name: "asc" } }),
     );
