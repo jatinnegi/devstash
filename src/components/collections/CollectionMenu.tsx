@@ -1,10 +1,11 @@
 "use client";
 
-import { Ellipsis, Pencil, Star, Trash2 } from "lucide-react";
+import { Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { DeleteCollectionDialog } from "@/components/collections/DeleteCollectionDialog";
 import { EditCollectionDialog } from "@/components/collections/EditCollectionDialog";
+import { FavoriteStar } from "@/components/shared/FavoriteStar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -17,11 +18,19 @@ import type { CollectionDetails } from "@/types/collections";
 
 interface CollectionMenuProps {
   collection: CollectionDetails;
+  // Can be ahead of `collection.isFavorite` while a change is being saved.
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
   className?: string;
 }
 
-// The 3-dots menu on a collection card. Favorite does nothing yet.
-export function CollectionMenu({ collection, className }: CollectionMenuProps) {
+// The 3-dots menu on a collection card.
+export function CollectionMenu({
+  collection,
+  isFavorite,
+  onToggleFavorite,
+  className,
+}: CollectionMenuProps) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -45,9 +54,9 @@ export function CollectionMenu({ collection, className }: CollectionMenuProps) {
             <Pencil />
             Edit
           </DropdownMenuItem>
-          <DropdownMenuItem>
-            <Star className={cn(collection.isFavorite && "fill-amber-400 text-amber-400")} />
-            Favorite
+          <DropdownMenuItem onClick={onToggleFavorite}>
+            <FavoriteStar isFavorite={isFavorite} />
+            {isFavorite ? "Unfavorite" : "Favorite"}
           </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onClick={() => setDeleteOpen(true)}>
             <Trash2 />

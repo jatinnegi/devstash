@@ -1,11 +1,13 @@
 "use server";
 
+import { refresh } from "next/cache";
 import * as z from "zod";
 
 import { auth } from "@/auth";
 import {
   createCollection as createCollectionInDb,
   deleteCollection as deleteCollectionInDb,
+  setCollectionFavorite as setCollectionFavoriteInDb,
   updateCollection as updateCollectionInDb,
 } from "@/lib/db/collections";
 import {
@@ -15,7 +17,9 @@ import {
   type CreateCollectionInput,
   type UpdateCollectionInput,
 } from "@/lib/validations/collections";
+import { isFavoriteSchema } from "@/lib/validations/items";
 import type { CollectionSummary } from "@/types/collections";
+import type { SetFavoriteResult } from "@/types/favorites";
 
 // Creating and editing have the same fields.
 export type CollectionFieldErrors = Partial<Record<keyof CreateCollectionInput, string[]>>;
@@ -106,4 +110,37 @@ export async function deleteCollection(collectionId: string): Promise<DeleteColl
     console.error("Deleting the collection failed", error);
     return { success: false, error: "Could not delete the collection. Please try again." };
   }
+}
+
+export async function setCollectionFavorite(
+  collectionId: string,
+  isFavorite: boolean,
+): Promise<SetFavoriteResult> {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) {
+    return { success: false, error: "You're signed out. Sign in again to change your favorites." };
+  }
+
+  const parsedId = collectionIdSchema.safeParse(collectionId);
+  if (!parsedId.success) {
+    return NOT_FOUND;
+  }
+  const parsed = isFavoriteSchema.safeParse(isFavorite);
+  if (!parsed.success) {
+    return { success: false, error: "Could not change your favorites. Please try again." };
+  }
+
+  try {
+    if (!(await setCollectionFavoriteInDb(userId, parsedId.data, parsed.data))) {
+      return NOT_FOUND;
+    }
+  } catch (error) {
+    console.error("Changing the collection's favorite failed", error);
+    return { success: false, error: "Could not change your favorites. Please try again." };
+  }
+
+  // Not `router.refresh()` in the browser, which is lost if the drawer closes while it loads.
+  refresh();
+  return { success: true, data: { isFavorite: parsed.data } };
 }

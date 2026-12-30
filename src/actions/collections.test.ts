@@ -1,17 +1,26 @@
+import { refresh } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createCollection, deleteCollection, updateCollection } from "@/actions/collections";
+import {
+  createCollection,
+  deleteCollection,
+  setCollectionFavorite,
+  updateCollection,
+} from "@/actions/collections";
 import { auth } from "@/auth";
 import {
   createCollection as createCollectionInDb,
   deleteCollection as deleteCollectionInDb,
+  setCollectionFavorite as setCollectionFavoriteInDb,
   updateCollection as updateCollectionInDb,
 } from "@/lib/db/collections";
 
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/db/collections", () => ({
   createCollection: vi.fn(),
   deleteCollection: vi.fn(),
+  setCollectionFavorite: vi.fn(),
   updateCollection: vi.fn(),
 }));
 
@@ -34,6 +43,7 @@ beforeEach(() => {
   vi.mocked(createCollectionInDb).mockResolvedValue(COLLECTION);
   vi.mocked(updateCollectionInDb).mockResolvedValue(COLLECTION);
   vi.mocked(deleteCollectionInDb).mockResolvedValue(true);
+  vi.mocked(setCollectionFavoriteInDb).mockResolvedValue(true);
 });
 
 describe("createCollection", () => {
@@ -171,5 +181,49 @@ describe("deleteCollection", () => {
       success: false,
       error: "Could not delete the collection. Please try again.",
     });
+  });
+});
+
+describe("setCollectionFavorite", () => {
+  const FAILED = { success: false, error: "Could not change your favorites. Please try again." };
+
+  it.each([true, false])("saves %s for the signed-in user and refreshes the page", async (value) => {
+    expect(await setCollectionFavorite("col1", value)).toEqual({ success: true, data: { isFavorite: value } });
+    expect(setCollectionFavoriteInDb).toHaveBeenCalledExactlyOnceWith(USER_ID, "col1", value);
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("rejects a signed-out user without touching the database", async () => {
+    mockSession(null);
+
+    expect(await setCollectionFavorite("col1", true)).toEqual({
+      success: false,
+      error: "You're signed out. Sign in again to change your favorites.",
+    });
+    expect(setCollectionFavoriteInDb).not.toHaveBeenCalled();
+  });
+
+  it("rejects a malformed ID without touching the database", async () => {
+    expect(await setCollectionFavorite("../users", true)).toEqual(NOT_FOUND);
+    expect(setCollectionFavoriteInDb).not.toHaveBeenCalled();
+  });
+
+  it("rejects a value that isn't a boolean", async () => {
+    expect(await setCollectionFavorite("col1", "yes" as never)).toEqual(FAILED);
+    expect(setCollectionFavoriteInDb).not.toHaveBeenCalled();
+  });
+
+  it("reports a missing collection or one of another user as not found", async () => {
+    vi.mocked(setCollectionFavoriteInDb).mockResolvedValue(false);
+
+    expect(await setCollectionFavorite("col1", true)).toEqual(NOT_FOUND);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("returns an error when saving fails", async () => {
+    vi.mocked(setCollectionFavoriteInDb).mockRejectedValue(new Error("database down"));
+
+    expect(await setCollectionFavorite("col1", true)).toEqual(FAILED);
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

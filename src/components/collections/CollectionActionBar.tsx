@@ -1,22 +1,28 @@
 "use client";
 
-import { Pencil, Star, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 
+import { setCollectionFavorite } from "@/actions/collections";
 import { DeleteCollectionDialog } from "@/components/collections/DeleteCollectionDialog";
 import { EditCollectionDialog } from "@/components/collections/EditCollectionDialog";
+import { FavoriteStar } from "@/components/shared/FavoriteStar";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { useFavorite } from "@/hooks/useFavorite";
 import type { CollectionDetails } from "@/types/collections";
 
 interface CollectionActionBarProps {
   collection: CollectionDetails;
 }
 
-// The buttons on a collection's page. Favorite just shows the collection's state so far.
+// The buttons on a collection's page.
 export function CollectionActionBar({ collection }: CollectionActionBarProps) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const { isFavorite, toggleFavorite } = useFavorite({
+    isFavorite: collection.isFavorite,
+    save: (next) => setCollectionFavorite(collection.id, next),
+  });
 
   return (
     <div className="flex shrink-0 items-center gap-1">
@@ -25,9 +31,10 @@ export function CollectionActionBar({ collection }: CollectionActionBarProps) {
         size="icon"
         aria-label="Favorite"
         title="Favorite"
-        aria-pressed={collection.isFavorite}
+        aria-pressed={isFavorite}
+        onClick={toggleFavorite}
       >
-        <Star className={cn(collection.isFavorite && "fill-amber-400 text-amber-400")} />
+        <FavoriteStar isFavorite={isFavorite} />
       </Button>
       <Button
         variant="ghost"

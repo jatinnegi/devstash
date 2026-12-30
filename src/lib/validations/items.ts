@@ -8,6 +8,9 @@ export const ID_PATTERN = /^[a-z0-9]{1,64}$/i;
 
 export const itemIdSchema = z.string().regex(ID_PATTERN);
 
+// Whether an item or collection is a favorite.
+export const isFavoriteSchema = z.boolean();
+
 // Short text where an empty value means "not set".
 export const optionalText = z
   .string()

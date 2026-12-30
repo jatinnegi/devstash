@@ -1,15 +1,19 @@
 "use client";
 
-import { Copy, Download, Pencil, Pin, Star } from "lucide-react";
+import { Copy, Download, Pencil, Pin } from "lucide-react";
 
 import { DeleteItemDialog } from "@/components/items/DeleteItemDialog";
 import { copyToClipboard } from "@/components/shared/copy-to-clipboard";
+import { FavoriteStar } from "@/components/shared/FavoriteStar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { DashboardItem } from "@/types/dashboard";
 
 interface ItemActionBarProps {
   item: DashboardItem | null;
+  isFavorite: boolean;
+  // Null while loading.
+  onToggleFavorite: (() => void) | null;
   // Null while loading and for items without text (files and images).
   copyText: string | null;
   // Only for files and images, where it replaces Copy.
@@ -20,9 +24,11 @@ interface ItemActionBarProps {
   onDeleted: (() => void) | null;
 }
 
-// Favorite and Pin just show the item's state so far.
+// Pin just shows the item's state so far.
 export function ItemActionBar({
   item,
+  isFavorite,
+  onToggleFavorite,
   copyText,
   downloadUrl,
   onEdit,
@@ -32,13 +38,15 @@ export function ItemActionBar({
     <div className="-mx-2 flex items-center gap-1">
       <Button
         variant="ghost"
-        aria-pressed={item?.isFavorite ?? false}
+        aria-pressed={isFavorite}
+        disabled={!onToggleFavorite}
+        onClick={() => onToggleFavorite?.()}
         className={cn(
-          item?.isFavorite &&
+          isFavorite &&
             "text-amber-600 hover:text-amber-600 dark:text-amber-400 dark:hover:text-amber-400",
         )}
       >
-        <Star className={cn(item?.isFavorite && "fill-amber-400 text-amber-400")} />
+        <FavoriteStar isFavorite={isFavorite} />
         Favorite
       </Button>
       <Button variant="ghost" aria-pressed={item?.isPinned ?? false}>

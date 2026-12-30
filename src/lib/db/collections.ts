@@ -187,6 +187,20 @@ export async function updateCollection(
   return collections[0] ?? null;
 }
 
+// Raw SQL, because Prisma would also set `updatedAt`, which collections are sorted by.
+// False if the collection doesn't exist or belongs to another user.
+export async function setCollectionFavorite(
+  userId: string,
+  collectionId: string,
+  isFavorite: boolean,
+): Promise<boolean> {
+  const count = await prisma.$executeRaw`
+    UPDATE "Collection" SET "isFavorite" = ${isFavorite}
+    WHERE "id" = ${collectionId} AND "userId" = ${userId}
+  `;
+  return count > 0;
+}
+
 // Only removes the collection and its links to items, not the items themselves.
 // False if the collection doesn't exist or belongs to another user.
 export async function deleteCollection(userId: string, collectionId: string): Promise<boolean> {

@@ -1,4 +1,4 @@
-import { Pin, Star } from "lucide-react";
+import { Pin } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { formatFileSize } from "@/lib/file-types";
@@ -28,9 +28,6 @@ export function ItemCardText({ item, fileSize = null }: ItemCardTextProps) {
           {item.isPinned && (
             <Pin className="size-3.5 shrink-0 text-muted-foreground" aria-label="Pinned" />
           )}
-          {item.isFavorite && (
-            <Star className="size-3.5 shrink-0 fill-amber-400 text-amber-400" aria-label="Favorite" />
-          )}
         </div>
         <p className="truncate text-sm text-muted-foreground">
           {[size, item.description].filter(Boolean).join(" · ")}
@@ -45,7 +42,11 @@ export function ItemCardText({ item, fileSize = null }: ItemCardTextProps) {
           </div>
         )}
       </div>
-      <time dateTime={item.createdAt} className="shrink-0 text-xs text-muted-foreground">
+      {/* At least as wide as the card's buttons below the date, so they never cover the text. */}
+      <time
+        dateTime={item.createdAt}
+        className="min-w-13 shrink-0 text-right text-xs text-muted-foreground"
+      >
         {DATE_FORMAT.format(new Date(item.createdAt))}
       </time>
     </>
