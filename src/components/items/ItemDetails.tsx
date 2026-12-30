@@ -1,4 +1,4 @@
-import { Tag } from "lucide-react";
+import { FolderOpen, Tag } from "lucide-react";
 
 import { CodeEditor } from "@/components/editor/CodeEditor";
 import { MarkdownEditor } from "@/components/editor/MarkdownEditor";
@@ -64,6 +64,17 @@ export function ItemDetails({ item }: { item: ItemDetail }) {
             {item.tags.map((tag) => (
               <Badge key={tag} variant="secondary">
                 {tag}
+              </Badge>
+            ))}
+          </div>
+        </DetailSection>
+      )}
+      {item.collections.length > 0 && (
+        <DetailSection title="Collections" icon={FolderOpen}>
+          <div className="flex flex-wrap gap-1.5">
+            {item.collections.map((collection) => (
+              <Badge key={collection.id} variant="outline" className="max-w-full">
+                <span className="truncate">{collection.name}</span>
               </Badge>
             ))}
           </div>

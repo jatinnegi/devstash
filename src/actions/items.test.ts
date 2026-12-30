@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createItem, deleteItem, updateItem } from "@/actions/items";
 import { auth } from "@/auth";
+import { ownsCollections } from "@/lib/db/collections";
 import {
   createItem as createItemInDb,
   deleteItem as deleteItemInDb,
@@ -14,6 +15,7 @@ import type { CreateItemInput } from "@/lib/validations/items";
 
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/r2", () => ({ deleteStoredFile: vi.fn(), getStoredFileInfo: vi.fn() }));
+vi.mock("@/lib/db/collections", () => ({ ownsCollections: vi.fn() }));
 vi.mock("@/lib/db/items", () => ({
   createItem: vi.fn(),
   deleteItem: vi.fn(),
@@ -33,6 +35,11 @@ const INPUT = {
   url: "https://example.com",
   tags: ["react"],
 };
+const COLLECTION_ERROR = {
+  success: false,
+  error: "Check the highlighted fields.",
+  fieldErrors: { collectionIds: ["A collection no longer exists. Remove it and try again."] },
+};
 const NOT_FOUND = { success: false, error: "Item not found. It may have been deleted." };
 
 function mockSession(session: { user: { id: string } } | null) {
@@ -43,6 +50,7 @@ function mockSession(session: { user: { id: string } } | null) {
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   mockSession({ user: { id: USER_ID } });
+  vi.mocked(ownsCollections).mockResolvedValue(true);
   vi.mocked(getItemKind).mockResolvedValue({ contentType: "TEXT", typeName: "snippet" });
   vi.mocked(createItemInDb).mockResolvedValue(ITEM as never);
   vi.mocked(updateItemInDb).mockResolvedValue(ITEM as never);
@@ -112,6 +120,24 @@ describe("createItem", () => {
     expect(createItemInDb).not.toHaveBeenCalled();
   });
 
+  it("adds the item to the chosen collections of the user", async () => {
+    await createItem({ ...INPUT, type: "snippet", collectionIds: ["col1", "col2"] });
+
+    expect(ownsCollections).toHaveBeenCalledWith(USER_ID, ["col1", "col2"]);
+    expect(vi.mocked(createItemInDb).mock.calls[0][2]).toMatchObject({
+      collectionIds: ["col1", "col2"],
+    });
+  });
+
+  it("doesn't create an item in a collection that isn't the user's", async () => {
+    vi.mocked(ownsCollections).mockResolvedValue(false);
+
+    expect(await createItem({ ...INPUT, type: "snippet", collectionIds: ["col9"] })).toEqual(
+      COLLECTION_ERROR,
+    );
+    expect(createItemInDb).not.toHaveBeenCalled();
+  });
+
   it("returns an error when creating fails", async () => {
     vi.mocked(createItemInDb).mockRejectedValue(new Error("database down"));
 
@@ -129,6 +155,7 @@ describe("createItem with a file", () => {
     title: "Report",
     tags: [],
     file: { key: FILE_KEY, name: "Report.pdf" },
+    collectionIds: ["col1"],
   };
 
   beforeEach(() => {
@@ -160,6 +187,7 @@ describe("createItem with a file", () => {
       fileUrl: FILE_KEY,
       fileName: "Report.pdf",
       fileSize: 2048,
+      collectionIds: ["col1"],
     });
   });
 
@@ -283,6 +311,27 @@ describe("updateItem", () => {
       success: false,
       fieldErrors: { url: ["URL is required"] },
     });
+    expect(updateItemInDb).not.toHaveBeenCalled();
+  });
+
+  it.each(["snippet", "file"])("saves the chosen collections of a %s", async (typeName) => {
+    const contentType = typeName === "file" ? "FILE" : "TEXT";
+    vi.mocked(getItemKind).mockResolvedValue({ contentType, typeName });
+
+    await updateItem(ITEM_ID, { ...INPUT, collectionIds: ["col1", "col2"] });
+
+    expect(ownsCollections).toHaveBeenCalledWith(USER_ID, ["col1", "col2"]);
+    expect(vi.mocked(updateItemInDb).mock.calls[0][2]).toMatchObject({
+      collectionIds: ["col1", "col2"],
+    });
+  });
+
+  it("doesn't add the item to a collection that isn't the user's", async () => {
+    vi.mocked(ownsCollections).mockResolvedValue(false);
+
+    expect(await updateItem(ITEM_ID, { ...INPUT, collectionIds: ["col9"] })).toEqual(
+      COLLECTION_ERROR,
+    );
     expect(updateItemInDb).not.toHaveBeenCalled();
   });
 

@@ -140,7 +140,7 @@ devstash/
 │   │   ├── layout/               # AppSidebar, Sidebar, TopBar, ThemeToggle
 │   │   ├── dashboard/            # StatsCards, CollectionCard, DashboardSection
 │   │   ├── items/                # ItemCard, ItemList, ImageCard, ImageGallery, ItemDrawer, ItemEditForm, NewItemDialog, FileUpload
-│   │   ├── collections/          # NewCollectionDialog, CollectionGrid, CollectionPicker
+│   │   ├── collections/          # NewCollectionDialog, CollectionGrid, CollectionPicker, CollectionOptionsProvider
 │   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor
 │   │   ├── search/               # SearchBar, SearchResults
 │   │   ├── profile/              # ProfileInfo, UsageStats, ChangePasswordDialog, DeleteAccountDialog
@@ -225,7 +225,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 
 - Created in a **dialog** with a name and an optional description, opened with the "New Collection" button in the top bar.
 - Hold items of any type. Items can be in **many** collections (join table `ItemCollection`).
-- Users can add/remove an item to/from multiple collections and see which collections an item belongs to.
+- Users can add/remove an item to/from multiple collections and see which collections an item belongs to. They are chosen in the "Collections" field of the New Item dialog and the drawer's edit mode.
 - Collection card left border color = the type it contains most of; empty collections use `defaultTypeId`.
 
 ### 5.3 Search

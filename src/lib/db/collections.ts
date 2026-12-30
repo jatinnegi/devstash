@@ -105,6 +105,24 @@ export async function getCollectionStats(userId: string): Promise<CollectionStat
   return { collections, favoriteCollections };
 }
 
+// All of the user's collections by name, for choosing which ones an item is in.
+export async function getCollectionOptions(userId: string): Promise<CollectionSummary[]> {
+  return prisma.collection.findMany({
+    where: { userId },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
+}
+
+// Whether all of these collections (without duplicates) exist and belong to the user.
+export async function ownsCollections(userId: string, collectionIds: string[]): Promise<boolean> {
+  if (collectionIds.length === 0) {
+    return true;
+  }
+  const count = await prisma.collection.count({ where: { userId, id: { in: collectionIds } } });
+  return count === collectionIds.length;
+}
+
 export async function createCollection(
   userId: string,
   { name, description }: CreateCollectionData,

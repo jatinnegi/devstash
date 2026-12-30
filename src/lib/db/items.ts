@@ -181,11 +181,21 @@ function connectTags(userId: string, names: string[]) {
   }));
 }
 
-// Creates an item of a system type.
+// Rows that add the item to these collections. Existing ones are skipped, which keeps `addedAt`.
+function addToCollections(collectionIds: string[]) {
+  return {
+    createMany: {
+      data: collectionIds.map((collectionId) => ({ collectionId })),
+      skipDuplicates: true,
+    },
+  };
+}
+
+// Creates an item of a system type. The caller checks that the collections belong to the user.
 export async function createItem(
   userId: string,
   { contentType, typeName }: ItemKind,
-  { tags, ...fields }: UpdateItemData & Partial<ItemFileData>,
+  { tags, collectionIds, ...fields }: UpdateItemData & Partial<ItemFileData>,
 ): Promise<ItemDetail> {
   const itemType = await prisma.itemType.findFirstOrThrow({
     where: { name: typeName, isSystem: true },
@@ -198,6 +208,7 @@ export async function createItem(
       userId,
       itemTypeId: itemType.id,
       tags: { connectOrCreate: connectTags(userId, tags) },
+      collections: collectionIds && addToCollections(collectionIds),
     },
     select: ITEM_DETAIL_SELECT,
   });
@@ -207,11 +218,12 @@ export async function createItem(
 }
 
 // Saves the given fields (undefined ones stay unchanged) and replaces all tags.
+// The caller checks that the collections belong to the user.
 // Null if the item doesn't exist or belongs to someone else.
 export async function updateItem(
   userId: string,
   itemId: string,
-  { tags, ...fields }: UpdateItemData,
+  { tags, collectionIds, ...fields }: UpdateItemData,
 ): Promise<ItemDetail | null> {
   const update = prisma.item.update({
     where: { id: itemId, userId },
@@ -220,6 +232,10 @@ export async function updateItem(
       tags: {
         set: [],
         connectOrCreate: connectTags(userId, tags),
+      },
+      collections: collectionIds && {
+        deleteMany: { collectionId: { notIn: collectionIds } },
+        ...addToCollections(collectionIds),
       },
     },
     select: ITEM_DETAIL_SELECT,

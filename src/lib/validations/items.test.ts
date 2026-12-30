@@ -90,6 +90,19 @@ describe("updateItemSchema", () => {
     },
   );
 
+  it("removes duplicate collections and accepts none", () => {
+    const parse = (collectionIds: string[]) =>
+      updateItemSchema.parse({ ...INPUT, collectionIds }).collectionIds;
+    expect(parse(["col1", "col2", "col1"])).toEqual(["col1", "col2"]);
+    expect(parse([])).toEqual([]);
+  });
+
+  it("rejects a malformed collection ID", () => {
+    expect(getFieldErrors({ ...INPUT, collectionIds: ["col1", "../users"] })).toEqual({
+      collectionIds: ["Choose from your collections"],
+    });
+  });
+
   it("trims tags, removes duplicates and rejects empty ones", () => {
     expect(updateItemSchema.parse({ ...INPUT, tags: ["react ", "react", "ts"] }).tags).toEqual([
       "react",
