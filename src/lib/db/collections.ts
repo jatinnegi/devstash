@@ -2,6 +2,8 @@ import "server-only";
 
 import { prisma } from "@/lib/db";
 import { getCollectionTypes, getDominantType, ITEM_TYPE_SELECT } from "@/lib/db/collection-types";
+import type { CreateCollectionData } from "@/lib/validations/collections";
+import type { CollectionSummary } from "@/types/collections";
 import type { DashboardCollection } from "@/types/dashboard";
 import type { SidebarCollection, SidebarCollections } from "@/types/sidebar";
 
@@ -101,4 +103,14 @@ export async function getCollectionStats(userId: string): Promise<CollectionStat
     prisma.collection.count({ where: { userId, isFavorite: true } }),
   ]);
   return { collections, favoriteCollections };
+}
+
+export async function createCollection(
+  userId: string,
+  { name, description }: CreateCollectionData,
+): Promise<CollectionSummary> {
+  return prisma.collection.create({
+    data: { name, description, userId },
+    select: { id: true, name: true },
+  });
 }

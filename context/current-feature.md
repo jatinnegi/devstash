@@ -1,10 +1,28 @@
-# Current Feature
+# Current Feature: Collection Create
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- The "New Collection" button in the top bar (display only until now) opens a dialog for creating a collection
+- The dialog has a name (required) and a description (optional); Create is disabled while the name is empty
+- A new `createCollection` server action checks the session, validates the input with Zod and saves the collection for the signed-in user only
+- On success: a toast, the dialog closes, and the new collection shows without a reload in the sidebar, the dashboard's recent collections and the collection counts on the dashboard and profile page
+- On failure: an error toast, field errors where they apply, and the dialog stays open with the typed text
+- While saving, the form is disabled and the dialog can't be closed; it's empty again when reopened
+- Unit tests for the server action and the validation schema
+
 ## Notes
+
+- Follow the item create pattern: `NewItemDialog` / `NewItemForm` → `src/components/collections/NewCollectionDialog.tsx` and `NewCollectionForm.tsx`; `src/actions/items.ts` → `src/actions/collections.ts` (session via `auth()`, so a signed-out save returns an error and keeps the text; `{ success, data | error, fieldErrors }`); `src/lib/validations/items.ts` → `src/lib/validations/collections.ts`; the write goes in `src/lib/db/collections.ts`.
+- The pages already read collections in server components through `src/lib/db/collections.ts`, so `router.refresh()` updates them, as for items.
+- The button exists in `TopBar` with the label hidden below `lg`; keep its look.
+- No migration: `Collection` already has `name`, `description`, `userId` and `defaultTypeId`.
+- A new collection has no items and no `defaultTypeId`, so its card and sidebar dot have no type color yet.
+- Collection names don't have to be unique (the schema has no such rule).
+- Not included: choosing a default type, adding items to a collection, editing, deleting or favoriting collections, the `/collections` pages (links to them still show a 404), the Free plan's limit of 3 collections (the 50 item limit isn't checked yet either).
 
 ## History
 

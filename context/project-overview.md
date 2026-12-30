@@ -132,7 +132,7 @@ devstash/
 │   │   ├── auth.ts               # Sign in (credentials, GitHub), sign out, password reset
 │   │   ├── profile.ts            # Change password, delete account
 │   │   ├── items.ts              # Create, update or delete an item
-│   │   ├── collections.ts
+│   │   ├── collections.ts        # Create a collection
 │   │   └── tags.ts
 │   ├── components/
 │   │   ├── ui/                   # shadcn/ui primitives (generated)
@@ -140,7 +140,7 @@ devstash/
 │   │   ├── layout/               # AppSidebar, Sidebar, TopBar, ThemeToggle
 │   │   ├── dashboard/            # StatsCards, CollectionCard, DashboardSection
 │   │   ├── items/                # ItemCard, ItemList, ImageCard, ImageGallery, ItemDrawer, ItemEditForm, NewItemDialog, FileUpload
-│   │   ├── collections/          # CollectionCard, CollectionGrid, CollectionPicker
+│   │   ├── collections/          # NewCollectionDialog, CollectionGrid, CollectionPicker
 │   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor
 │   │   ├── search/               # SearchBar, SearchResults
 │   │   ├── profile/              # ProfileInfo, UsageStats, ChangePasswordDialog, DeleteAccountDialog
@@ -169,6 +169,7 @@ devstash/
 │   │   ├── validations/          # Zod schemas
 │   │   │   ├── auth.ts           # Sign-in + registration schemas
 │   │   │   ├── items.ts          # Item ID, create + update schemas
+│   │   │   ├── collections.ts    # Create schema
 │   │   │   └── uploads.ts        # Upload request + file name schemas
 │   │   ├── tags.ts               # Comma-separated text ↔ tag list
 │   │   ├── code-language.ts      # Language name → editor language for highlighting
@@ -222,6 +223,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 
 ### 5.2 Collections
 
+- Created in a **dialog** with a name and an optional description, opened with the "New Collection" button in the top bar.
 - Hold items of any type. Items can be in **many** collections (join table `ItemCollection`).
 - Users can add/remove an item to/from multiple collections and see which collections an item belongs to.
 - Collection card left border color = the type it contains most of; empty collections use `defaultTypeId`.
