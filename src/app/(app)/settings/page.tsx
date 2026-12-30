@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { ChangePasswordDialog } from "@/components/settings/ChangePasswordDialog";
 import { DeleteAccountDialog } from "@/components/settings/DeleteAccountDialog";
+import { ThemePicker } from "@/components/settings/ThemePicker";
 import { PageSection } from "@/components/shared/PageSection";
 import { Card } from "@/components/ui/card";
 import { getCurrentUserId, getProfileUser } from "@/lib/db/user";
@@ -21,8 +22,12 @@ export default async function SettingsPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-10 pb-10">
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground">Manage your account</p>
+        <p className="text-muted-foreground">Manage your preferences and account</p>
       </header>
+
+      <PageSection title="Theme" description="Choose how DevStash looks on this device.">
+        <ThemePicker />
+      </PageSection>
 
       {user.hasPassword && (
         <PageSection title="Password" description="Change the password you sign in with.">

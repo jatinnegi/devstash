@@ -61,17 +61,12 @@ editor.defineTheme(DARK_THEME, {
   },
 });
 
-// Follows the OS setting, like the rest of the app (globals.css). All editors share one theme.
-const darkMode = window.matchMedia("(prefers-color-scheme: dark)");
-
-function applyTheme() {
-  editor.setTheme(darkMode.matches ? DARK_THEME : LIGHT_THEME);
+// All editors share one theme.
+function setEditorTheme(dark: boolean) {
+  editor.setTheme(dark ? DARK_THEME : LIGHT_THEME);
 }
-
-applyTheme();
-darkMode.addEventListener("change", applyTheme);
 
 // Monaco measures characters when an editor is created, which can be before the font has loaded.
 document.fonts.addEventListener("loadingdone", () => editor.remeasureFonts());
 
-export { editor, languages };
+export { editor, languages, setEditorTheme };

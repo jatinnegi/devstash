@@ -38,6 +38,7 @@
 | Email        | Resend                                      | Verification and password reset emails               |
 | Payments     | Stripe subscriptions                        | Webhooks update `User.isPro`                         |
 | Styling      | Tailwind CSS v4 + shadcn/ui                 | CSS-first config (`@theme`), no `tailwind.config.js` |
+| Theme        | next-themes                                 | Light, dark or system; saved per browser             |
 | Icons        | lucide-react                                |                                                      |
 | Code editor  | Monaco Editor                               | Snippets and commands, read-only and edit modes      |
 | Markdown     | react-markdown + remark-gfm + remark-breaks | Prompts and notes                                    |
@@ -118,8 +119,8 @@ devstash/
 │   │   │   ├── collections/[id]/page.tsx
 │   │   │   ├── favorites/page.tsx
 │   │   │   ├── search/page.tsx
-│   │   │   ├── profile/page.tsx             # Profile, theme, billing, export
-│   │   │   └── settings/page.tsx            # Change password, delete account
+│   │   │   ├── profile/page.tsx             # Profile, billing, export
+│   │   │   └── settings/page.tsx            # Theme, change password, delete account
 │   │   ├── api/
 │   │   │   ├── auth/[...nextauth]/route.ts
 │   │   │   ├── auth/register/route.ts       # Email/password registration (sends verification email)
@@ -133,7 +134,7 @@ devstash/
 │   │   ├── page.tsx              # Placeholder home page, until (marketing)/page.tsx replaces it
 │   │   ├── globals.css           # Tailwind v4 + theme tokens
 │   │   ├── error.tsx             # Error page; (app) and (auth) have their own
-│   │   └── layout.tsx            # Root layout, toaster
+│   │   └── layout.tsx            # Root layout, theme provider, toaster
 │   ├── actions/                  # Server Actions (mutations)
 │   │   ├── auth.ts               # Sign in (credentials, GitHub), sign out, password reset
 │   │   ├── profile.ts            # Change password, delete account
@@ -143,14 +144,14 @@ devstash/
 │   ├── components/
 │   │   ├── ui/                   # shadcn/ui primitives (generated)
 │   │   ├── auth/                 # SignInForm, RegisterForm, GitHubSignInButton, ResetOnLeave
-│   │   ├── layout/               # AppSidebar, Sidebar, TopBar, ThemeToggle
+│   │   ├── layout/               # AppSidebar, Sidebar, TopBar, BrowserThemeColor
 │   │   ├── dashboard/            # StatsCards, CollectionCard, DashboardSection
 │   │   ├── items/                # ItemCard, ItemList, ImageCard, ImageGallery, ItemDrawer, ItemEditForm, NewItemDialog, FileUpload
 │   │   ├── collections/          # NewCollectionDialog, EditCollectionDialog, DeleteCollectionDialog, CollectionMenu, CollectionGrid, CollectionPicker, CollectionOptionsProvider
 │   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor
 │   │   ├── search/               # SearchBar (opens the command palette), SearchPalette, SearchResults, HighlightedText
 │   │   ├── profile/              # ProfileInfo, UsageStats
-│   │   ├── settings/             # ChangePasswordDialog, DeleteAccountDialog
+│   │   ├── settings/             # ThemePicker, ChangePasswordDialog, DeleteAccountDialog
 │   │   └── shared/               # AppLogo, UserAvatar, EmptyState, PageError, PageNavigation, PageSection, Skeletons, TypeIcon, UpgradeGate
 │   ├── lib/
 │   │   ├── db.ts                 # Prisma client singleton
@@ -271,7 +272,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 - Import code from a file into a snippet
 - File/image upload (Pro)
 - Export as JSON / ZIP (Pro)
-- Light and dark mode, defaulting to the system preference; manual choice (system / light / dark) on the profile page later
+- Light and dark mode, defaulting to the system preference; manual choice (light / dark / system) on the settings page, saved in the browser
 
 ### 5.6 AI features (Pro only, `gpt-5-nano`)
 
@@ -565,8 +566,8 @@ export const SYSTEM_ITEM_TYPES = [
 | `/collections`, `/collections/[id]` | Collections list / detail             |
 | `/favorites`                        | Favorited items and collections       |
 | `/search?q=`                        | Search results                        |
-| `/profile`                          | Profile, theme, billing, export       |
-| `/settings`                         | Change password, delete account       |
+| `/profile`                          | Profile, billing, export              |
+| `/settings`                         | Theme, change password, delete account |
 | `?item=<id>`                        | Opens the item drawer on any app page |
 
 ---
@@ -604,7 +605,7 @@ All limit checks happen **server-side** through `src/lib/plan.ts`.
 
 ## 9. UI / UX
 
-**Style:** modern, minimal, developer-focused (references: Notion, Linear, Raycast). Light and dark mode, following the system preference by default. Clean typography, generous whitespace, subtle borders/shadows. Code is shown and edited in Monaco Editor, with a light and a dark theme that follow the app's theme.
+**Style:** modern, minimal, developer-focused (references: Notion, Linear, Raycast). Light and dark mode, following the system preference unless the user chooses one in the settings. Clean typography, generous whitespace, subtle borders/shadows. Code is shown and edited in Monaco Editor, with a light and a dark theme that follow the app's theme.
 
 **Screenshots:** refer to the screenshots below as a base for the dashboard UI. It does not have to be an exact. Use it as a refernce.
 

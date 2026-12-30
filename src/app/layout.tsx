@@ -1,5 +1,8 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { ThemeProvider } from "next-themes";
+
+import { BrowserThemeColor } from "@/components/layout/BrowserThemeColor";
 import { Toaster } from "@/components/ui/sonner";
 
 import "./globals.css";
@@ -19,23 +22,21 @@ export const metadata: Metadata = {
   description: "A developer knowledge hub for snippets, commands, prompts, notes, files, images and links.",
 };
 
-// Matches --background in globals.css so the browser UI follows the OS theme.
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
-  ],
-};
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      // The theme class is set before React hydrates.
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
-        {children}
-        <Toaster />
+        {/* `color-scheme` comes from globals.css. */}
+        <ThemeProvider attribute="class" enableColorScheme={false} disableTransitionOnChange>
+          <BrowserThemeColor />
+          {children}
+          <Toaster />
+        </ThemeProvider>
       </body>
     </html>
   );
