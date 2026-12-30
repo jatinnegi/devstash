@@ -7,6 +7,7 @@ import {
   getCollectionById,
   getCollectionOptions,
   getCollectionsPage,
+  getFavoriteCollections,
   getRecentCollections,
   ownsCollections,
   setCollectionFavorite,
@@ -128,6 +129,25 @@ describe("getCollectionById", () => {
     vi.mocked(prisma.collection.findFirst).mockResolvedValue(null);
 
     expect(await getCollectionById("user1", "col1")).toBeNull();
+  });
+});
+
+describe("getFavoriteCollections", () => {
+  it("returns only the user's own favorites, newest first, with ISO dates", async () => {
+    const createdAt = new Date("2026-01-15T10:00:00Z");
+    vi.mocked(prisma.collection.findMany).mockResolvedValue([
+      { id: "col1", name: "DevOps", createdAt },
+    ] as never);
+
+    expect(await getFavoriteCollections("user1")).toEqual([
+      { id: "col1", name: "DevOps", createdAt: "2026-01-15T10:00:00.000Z" },
+    ]);
+    expect(prisma.collection.findMany).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        where: { userId: "user1", isFavorite: true },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      }),
+    );
   });
 });
 

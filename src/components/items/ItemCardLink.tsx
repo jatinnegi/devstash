@@ -4,14 +4,16 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { useItemDrawer } from "@/components/items/ItemDrawerProvider";
+import { cn } from "@/lib/utils";
 import type { DashboardItem } from "@/types/dashboard";
 
 interface ItemCardLinkProps {
   item: DashboardItem;
+  className?: string;
   children: ReactNode;
 }
 
-export function ItemCardLink({ item, children }: ItemCardLinkProps) {
+export function ItemCardLink({ item, className, children }: ItemCardLinkProps) {
   const { openItem } = useItemDrawer();
 
   return (
@@ -23,7 +25,7 @@ export function ItemCardLink({ item, children }: ItemCardLinkProps) {
         event.preventDefault();
         openItem(item.id, item);
       }}
-      className="group rounded-xl outline-none"
+      className={cn("group rounded-xl outline-none", className)}
     >
       {children}
     </Link>

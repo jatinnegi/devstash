@@ -11,7 +11,12 @@ import {
   type PaginatedResult,
 } from "@/lib/pagination";
 import type { CreateCollectionData, UpdateCollectionData } from "@/lib/validations/collections";
-import type { CollectionDetails, CollectionOption, CollectionSummary } from "@/types/collections";
+import type {
+  CollectionDetails,
+  CollectionOption,
+  CollectionSummary,
+  FavoriteCollection,
+} from "@/types/collections";
 import type { DashboardCollection } from "@/types/dashboard";
 import type { SidebarCollection, SidebarCollections } from "@/types/sidebar";
 
@@ -96,6 +101,19 @@ export const getCollectionById = cache(
       select: { id: true, name: true, description: true, isFavorite: true },
     }),
 );
+
+// All of them, newest first.
+export async function getFavoriteCollections(userId: string): Promise<FavoriteCollection[]> {
+  const collections = await prisma.collection.findMany({
+    where: { userId, isFavorite: true },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { id: true, name: true, createdAt: true },
+  });
+  return collections.map(({ createdAt, ...collection }) => ({
+    ...collection,
+    createdAt: createdAt.toISOString(),
+  }));
+}
 
 // Favorite collections (all) and the most recently updated non-favorite ones.
 export async function getSidebarCollections(

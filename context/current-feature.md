@@ -1,10 +1,28 @@
-# Current Feature
+# Current Feature: Favorites Page
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Star icon button in the `TopBar` that links to `/favorites`
+- New `/favorites` page, protected like the other app pages
+- Shows all of the user's favorited items and collections
+- Compact list (VS Code/terminal style), not cards
+- Each item row shows the type icon, title, type badge and date added
+- Each collection row shows a generic folder icon, name and date added (no type icon or type badge)
+- Separate sections, items first and then collections, each with its count and its own sort control
+- Clicking an item opens the item drawer, clicking a collection goes to `/collections/[id]`
+- Empty state when there are no favorites
+- Sorting options for items: Newest (default), Oldest, Name A-Z, Name Z-A, Type
+- Sorting options for collections: Newest (default), Oldest, Name A-Z, Name Z-A (no Type)
+
 ## Notes
+
+- Spec: `context/features/favorites-spec.md`
+- UI style: monospace or semi-monospace font, minimal padding and high density, subtle hover states, clean lines only (no cards or heavy borders)
+- Newest and Oldest use the `createdAt` of the item or collection, so no migration is needed and the favorite toggle stays as it is
 
 ## History
 

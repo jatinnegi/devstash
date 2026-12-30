@@ -150,6 +150,7 @@ devstash/
 │   │   ├── items/                # ItemCard, ItemList, ImageCard, ImageGallery, FavoriteItemButton, ItemDrawer, ItemEditForm, NewItemDialog, FileUpload
 │   │   ├── collections/          # NewCollectionDialog, EditCollectionDialog, DeleteCollectionDialog, CollectionMenu, CollectionGrid, CollectionPicker, CollectionOptionsProvider
 │   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor, EditorPreferencesContext, Monaco themes
+│   │   ├── favorites/            # FavoriteItems, FavoriteCollections, FavoritesSection, FavoriteRow
 │   │   ├── search/               # SearchBar (opens the command palette), SearchPalette, SearchResults, HighlightedText
 │   │   ├── profile/              # ProfileInfo, UsageStats
 │   │   ├── settings/             # ThemePicker, EditorPreferencesForm, ChangePasswordDialog, DeleteAccountDialog
@@ -182,6 +183,7 @@ devstash/
 │   │   │   ├── editor-preferences.ts # Schema + reading the saved JSON
 │   │   │   └── uploads.ts        # Upload request + file name schemas
 │   │   ├── search.ts             # Search, ranking and highlights for the command palette (client)
+│   │   ├── favorites.ts          # Sort options of the favorites page
 │   │   ├── fuzzy-match.ts        # Fuzzy match of a word: score + matched letters
 │   │   ├── pagination.ts         # Page sizes, page number from the URL, loading one page
 │   │   ├── tags.ts               # Comma-separated text ↔ tag list
@@ -271,7 +273,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 
 ### 5.5 Other features
 
-- Favorites (items and collections), pin items to top, recently used (`lastUsedAt`). Items are favorited with the star on their card or in the drawer, collections on their page or in the card's 3-dots menu. This doesn't change `updatedAt`, so the order of the lists stays the same
+- Favorites (items and collections), pin items to top, recently used (`lastUsedAt`). Items are favorited with the star on their card or in the drawer, collections on their page or in the card's 3-dots menu. This doesn't change `updatedAt`, so the order of the lists stays the same. The star in the top bar opens `/favorites`, a compact list of all favorite items and collections, each with its own sort order (newest, oldest, name, and type for items)
 - Import code from a file into a snippet
 - File/image upload (Pro)
 - Export as JSON / ZIP (Pro)
