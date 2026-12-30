@@ -30,5 +30,8 @@ export interface DashboardItem {
   isPinned: boolean;
   tags: string[];
   createdAt: string;
+  // Null for items without a file.
+  fileName: string | null;
+  fileSize: number | null;
   itemType: DashboardItemType | null;
 }

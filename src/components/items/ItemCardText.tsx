@@ -1,10 +1,13 @@
 import { Pin, Star } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { formatFileSize } from "@/lib/file-types";
 import type { DashboardItem } from "@/types/dashboard";
 
 interface ItemCardTextProps {
   item: DashboardItem;
+  // Shown before the description; only for file items.
+  fileSize?: number | null;
 }
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
@@ -14,7 +17,9 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
 });
 
 // The text of an item card and its date, for use in a flex row.
-export function ItemCardText({ item }: ItemCardTextProps) {
+export function ItemCardText({ item, fileSize = null }: ItemCardTextProps) {
+  const size = fileSize === null ? "" : formatFileSize(fileSize);
+
   return (
     <>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -27,7 +32,9 @@ export function ItemCardText({ item }: ItemCardTextProps) {
             <Star className="size-3.5 shrink-0 fill-amber-400 text-amber-400" aria-label="Favorite" />
           )}
         </div>
-        <p className="truncate text-sm text-muted-foreground">{item.description}</p>
+        <p className="truncate text-sm text-muted-foreground">
+          {[size, item.description].filter(Boolean).join(" · ")}
+        </p>
         {item.tags.length > 0 && (
           <div className="mt-1 flex flex-wrap gap-1.5">
             {item.tags.map((tag) => (

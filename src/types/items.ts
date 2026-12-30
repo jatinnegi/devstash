@@ -26,8 +26,6 @@ export interface ItemDetail extends DashboardItem {
   content: string | null;
   language: string | null;
   url: string | null;
-  fileName: string | null;
-  fileSize: number | null;
   updatedAt: string;
   collections: ItemCollectionSummary[];
 }

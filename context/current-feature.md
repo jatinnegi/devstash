@@ -1,10 +1,27 @@
-# Current Feature
+# Current Feature: File Item Cards
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- File item cards show an icon that matches the file's extension instead of the generic file icon
+- Unknown or missing extensions fall back to the generic file icon
+- File item cards show the file size
+- File item cards have a download button that downloads the file directly, without opening the item drawer
+- Applies wherever file item cards appear: `/items/files` and the pinned and recent items on `/dashboard`
+
 ## Notes
+
+- Spec: `context/features/file-display-spec.md`; placement of the file size and download button is left to our judgment
+- Cards don't have the file data yet: `DashboardItem` and `DASHBOARD_ITEM_SELECT` (`src/lib/db/items.ts`) need `fileName` and `fileSize`
+- The whole card is a link (`ItemCardLink`), and a link inside a link is invalid HTML, so the download link should sit next to the card link and be positioned over the card. Clicks then never reach the card link, which covers the spec's "stop propagation"
+- Reuse `getFileExtension` and `formatFileSize` (`src/lib/file-types.ts`), the existing download route `GET /api/items/[id]/file` and `item-file-url.ts`
+- Allowed file extensions: PDF, TXT, MD, JSON, YAML/YML, XML, CSV, TOML, INI
+- Assumption: only items of type `file` change. Image items keep their current cards, on the Images page and on the dashboard
+- Icons: custom colored SVG icons with a label per extension (`src/components/items/FileIcons.tsx`), chosen over the lucide file icons on 2026-12-30
+- No migration needed; unit tests cover the file name and size in the item lists
 
 ## History
 
