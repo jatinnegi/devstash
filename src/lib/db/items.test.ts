@@ -8,13 +8,16 @@ import {
   getItemById,
   getItemFile,
   getItemKind,
+  getItemsByType,
+  getPinnedItems,
+  getRecentItems,
   isFileSaved,
   updateItem,
 } from "@/lib/db/items";
 
 vi.mock("@/lib/db", () => ({
   prisma: {
-    item: { create: vi.fn(), delete: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+    item: { create: vi.fn(), delete: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn() },
     itemType: { findFirstOrThrow: vi.fn() },
     $transaction: vi.fn(),
   },
@@ -83,6 +86,27 @@ describe("getItemById", () => {
       tags: ["auth", "react"],
       collections: [{ id: "col1", name: "React Patterns" }],
     });
+  });
+});
+
+describe("item card lists", () => {
+  const findMany = vi.mocked(prisma.item.findMany);
+
+  it.each([
+    ["getPinnedItems", () => getPinnedItems("user1"), { isPinned: true }],
+    ["getRecentItems", () => getRecentItems("user1"), {}],
+    ["getItemsByType", () => getItemsByType("user1", "type1"), { itemTypeId: "type1" }],
+  ])("%s returns the user's own items with their file name and size", async (_name, load, where) => {
+    const file = { fileName: "Report.pdf", fileSize: 2048 };
+    findMany.mockResolvedValue([{ ...ITEM_ROW, ...file }] as never);
+
+    expect(await load()).toEqual([expect.objectContaining({ id: "item1", ...file })]);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "user1", ...where },
+        select: expect.objectContaining({ fileName: true, fileSize: true }),
+      }),
+    );
   });
 });
 

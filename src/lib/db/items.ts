@@ -33,6 +33,8 @@ const DASHBOARD_ITEM_SELECT = {
   isFavorite: true,
   isPinned: true,
   createdAt: true,
+  fileName: true,
+  fileSize: true,
   itemType: { select: { id: true, name: true, icon: true, color: true } },
   tags: { select: { name: true }, orderBy: { name: "asc" } },
 } satisfies Prisma.ItemSelect;
@@ -43,8 +45,6 @@ const ITEM_DETAIL_SELECT = {
   content: true,
   language: true,
   url: true,
-  fileName: true,
-  fileSize: true,
   updatedAt: true,
   itemType: { select: { id: true, name: true, slug: true, icon: true, color: true } },
   collections: {
@@ -65,6 +65,8 @@ function toDashboardItem(item: DashboardItemRow): DashboardItem {
     isPinned: item.isPinned,
     tags: item.tags.map((tag) => tag.name),
     createdAt: item.createdAt.toISOString(),
+    fileName: item.fileName,
+    fileSize: item.fileSize,
     itemType: item.itemType,
   };
 }
@@ -77,8 +79,6 @@ function toItemDetail(item: ItemDetailRow): ItemDetail {
     content: item.content,
     language: item.language,
     url: item.url,
-    fileName: item.fileName,
-    fileSize: item.fileSize,
     updatedAt: item.updatedAt.toISOString(),
     collections: item.collections.map(({ collection }) => collection),
   };

@@ -1,6 +1,10 @@
+import { Download } from "lucide-react";
+
+import { getItemFileUrl } from "@/components/items/item-file-url";
+import { ItemCardIcon } from "@/components/items/ItemCardIcon";
 import { ItemCardLink } from "@/components/items/ItemCardLink";
 import { ItemCardText } from "@/components/items/ItemCardText";
-import { TypeIcon } from "@/components/shared/TypeIcon";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getItemTypeClasses } from "@/lib/item-types";
 import { cn } from "@/lib/utils";
@@ -12,8 +16,10 @@ interface ItemCardProps {
 
 export function ItemCard({ item }: ItemCardProps) {
   const typeClasses = getItemTypeClasses(item.itemType?.name ?? "");
+  // Images keep the regular card, so this is only set for file items.
+  const fileName = item.itemType?.name === "file" ? item.fileName : null;
 
-  return (
+  const card = (
     <ItemCardLink item={item}>
       <Card
         className={cn(
@@ -21,11 +27,32 @@ export function ItemCard({ item }: ItemCardProps) {
           typeClasses.border,
         )}
       >
-        <div className={cn("flex size-10 shrink-0 items-center justify-center rounded-lg", typeClasses.iconBg)}>
-          <TypeIcon icon={item.itemType?.icon ?? ""} className="size-4" color={item.itemType?.color} />
-        </div>
-        <ItemCardText item={item} />
+        <ItemCardIcon itemType={item.itemType} fileName={fileName} />
+        <ItemCardText item={item} fileSize={fileName ? item.fileSize : null} />
       </Card>
     </ItemCardLink>
+  );
+
+  if (!fileName) {
+    return card;
+  }
+
+  return (
+    <div className="relative grid grid-cols-1">
+      {card}
+      {/* Next to the card's link, not inside it: links can't be nested, and this way a click
+          never opens the drawer. Sits in the empty space below the date. */}
+      <a
+        href={getItemFileUrl(item.id)}
+        download
+        aria-label={`Download ${fileName}`}
+        className={cn(
+          buttonVariants({ variant: "ghost", size: "icon-sm" }),
+          "absolute top-9 right-3 text-muted-foreground",
+        )}
+      >
+        <Download />
+      </a>
+    </div>
   );
 }
