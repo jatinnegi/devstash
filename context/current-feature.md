@@ -1,10 +1,18 @@
-# Current Feature
+# Current Feature: Drawer File Icons
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- The item drawer shows the icon for the file's type (PDF, JSON, CSV, …) instead of the generic file icon, in the header (view and edit mode) and in the "File" section
+- Unknown file types, images and all other item types keep their current icon
+
 ## Notes
+
+- Reuses the icons from the file item cards (`src/components/items/FileIcons.tsx`)
+- The "File" row (`FileInfo`) is shared with the upload form in the New Item dialog, so that shows the new icons too
 
 ## History
 

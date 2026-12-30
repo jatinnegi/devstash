@@ -2,9 +2,9 @@ import { Download } from "lucide-react";
 
 import { CopyItemButton } from "@/components/items/CopyItemButton";
 import { getItemFileUrl } from "@/components/items/item-file-url";
-import { ItemCardIcon } from "@/components/items/ItemCardIcon";
 import { ItemCardLink } from "@/components/items/ItemCardLink";
 import { ItemCardText } from "@/components/items/ItemCardText";
+import { ItemIcon } from "@/components/items/ItemIcon";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getItemTypeClasses } from "@/lib/item-types";
@@ -31,7 +31,7 @@ export function ItemCard({ item }: ItemCardProps) {
             typeClasses.border,
           )}
         >
-          <ItemCardIcon itemType={item.itemType} fileName={fileName} />
+          <ItemIcon itemType={item.itemType} fileName={fileName} />
           <ItemCardText item={item} fileSize={fileName ? item.fileSize : null} />
         </Card>
       </ItemCardLink>
