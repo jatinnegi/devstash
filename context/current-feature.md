@@ -1,10 +1,25 @@
-# Current Feature
+# Current Feature: Theme Option
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- "Theme" section on `/settings` with three options: Light, Dark and System
+- System stays the default and keeps following the OS setting live
+- Choosing an option changes the whole app at once, without a reload
+- The choice is kept after a reload and in new tabs, without a flash of the wrong theme
+- Everything follows the choice: theme tokens, the Tailwind `dark` variant, the code editor (Monaco), toasts (Sonner), native controls and the browser's theme color
+- The control works with the keyboard and shows which option is active
+
 ## Notes
+
+- Light and dark mode are CSS-only today, based on `prefers-color-scheme`. A manual choice needs a class or attribute on `<html>` instead. Places to change: the `dark` variant and dark tokens in `src/app/globals.css`, `matchMedia` in `src/components/editor/monaco.ts`, `theme="system"` in `src/components/ui/sonner.tsx` and `viewport.themeColor` in `src/app/layout.tsx`
+- Likely approach: `next-themes` (new dependency), which sets the theme before the first paint. Check that it works with Next.js 16, React 19 and `cacheComponents`
+- The choice is saved in the browser (per device), not in the account, so no migration and no server action
+- The choice applies to the whole app, including the auth pages. The option itself is only on `/settings`
+- Update `context/project-overview.md`: it plans the theme option for `/profile` (file tree, §5.5, §7) and lists a `ThemeToggle` in `components/layout`
 
 ## History
 

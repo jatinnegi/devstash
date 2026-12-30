@@ -1,8 +1,9 @@
 "use client";
 
+import { useTheme } from "next-themes";
 import { useEffect, useEffectEvent, useRef } from "react";
 
-import { editor, languages } from "@/components/editor/monaco";
+import { editor, languages, setEditorTheme } from "@/components/editor/monaco";
 import { findEditorLanguage } from "@/lib/code-language";
 
 export interface MonacoEditorProps {
@@ -47,6 +48,7 @@ const EDITOR_OPTIONS: editor.IStandaloneEditorConstructionOptions = {
 export function MonacoEditor({ value, language, label, readOnly, onChange }: MonacoEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<editor.IStandaloneCodeEditor>(null);
+  const { resolvedTheme } = useTheme();
 
   const createEditor = useEffectEvent((host: HTMLElement) =>
     editor.create(host, { ...EDITOR_OPTIONS, value }),
@@ -56,6 +58,11 @@ export function MonacoEditor({ value, language, label, readOnly, onChange }: Mon
       onChange?.(nextValue);
     }
   });
+
+  // Before the editor is created, so it never shows in the other theme first.
+  useEffect(() => {
+    setEditorTheme(resolvedTheme === "dark");
+  }, [resolvedTheme]);
 
   useEffect(() => {
     const host = hostRef.current;
