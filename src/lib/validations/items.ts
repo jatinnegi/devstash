@@ -11,6 +11,8 @@ export const itemIdSchema = z.string().regex(ID_PATTERN);
 // Whether an item or collection is a favorite.
 export const isFavoriteSchema = z.boolean();
 
+export const isPinnedSchema = z.boolean();
+
 // Short text where an empty value means "not set".
 export const optionalText = z
   .string()

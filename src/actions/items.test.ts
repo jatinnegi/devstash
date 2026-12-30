@@ -1,7 +1,13 @@
 import { refresh } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createItem, deleteItem, setItemFavorite, updateItem } from "@/actions/items";
+import {
+  createItem,
+  deleteItem,
+  setItemFavorite,
+  toggleItemPin,
+  updateItem,
+} from "@/actions/items";
 import { auth } from "@/auth";
 import { ownsCollections } from "@/lib/db/collections";
 import {
@@ -10,6 +16,7 @@ import {
   getItemKind,
   isFileSaved,
   setItemFavorite as setItemFavoriteInDb,
+  setItemPinned,
   updateItem as updateItemInDb,
 } from "@/lib/db/items";
 import { deleteStoredFile, getStoredFileInfo } from "@/lib/r2";
@@ -25,6 +32,7 @@ vi.mock("@/lib/db/items", () => ({
   getItemKind: vi.fn(),
   isFileSaved: vi.fn(),
   setItemFavorite: vi.fn(),
+  setItemPinned: vi.fn(),
   updateItem: vi.fn(),
 }));
 
@@ -60,6 +68,7 @@ beforeEach(() => {
   vi.mocked(updateItemInDb).mockResolvedValue(ITEM as never);
   vi.mocked(deleteItemInDb).mockResolvedValue({ fileKey: null });
   vi.mocked(setItemFavoriteInDb).mockResolvedValue(true);
+  vi.mocked(setItemPinned).mockResolvedValue(true);
 });
 
 describe("createItem", () => {
@@ -462,6 +471,50 @@ describe("setItemFavorite", () => {
     vi.mocked(setItemFavoriteInDb).mockRejectedValue(new Error("database down"));
 
     expect(await setItemFavorite(ITEM_ID, true)).toEqual(FAILED);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("toggleItemPin", () => {
+  const FAILED = { success: false, error: "Could not change your pinned items. Please try again." };
+
+  it.each([true, false])("saves %s for the signed-in user and refreshes the page", async (value) => {
+    expect(await toggleItemPin(ITEM_ID, value)).toEqual({ success: true, data: { isPinned: value } });
+    expect(setItemPinned).toHaveBeenCalledExactlyOnceWith(USER_ID, ITEM_ID, value);
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("rejects a signed-out user without touching the database", async () => {
+    mockSession(null);
+
+    expect(await toggleItemPin(ITEM_ID, true)).toEqual({
+      success: false,
+      error: "You're signed out. Sign in again to change your pinned items.",
+    });
+    expect(setItemPinned).not.toHaveBeenCalled();
+  });
+
+  it("rejects a malformed ID without touching the database", async () => {
+    expect(await toggleItemPin("../users", true)).toEqual(NOT_FOUND);
+    expect(setItemPinned).not.toHaveBeenCalled();
+  });
+
+  it("rejects a value that isn't a boolean", async () => {
+    expect(await toggleItemPin(ITEM_ID, "yes" as never)).toEqual(FAILED);
+    expect(setItemPinned).not.toHaveBeenCalled();
+  });
+
+  it("reports an item that doesn't exist or isn't the user's as not found", async () => {
+    vi.mocked(setItemPinned).mockResolvedValue(false);
+
+    expect(await toggleItemPin(ITEM_ID, true)).toEqual(NOT_FOUND);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("returns an error when saving fails", async () => {
+    vi.mocked(setItemPinned).mockRejectedValue(new Error("database down"));
+
+    expect(await toggleItemPin(ITEM_ID, true)).toEqual(FAILED);
     expect(refresh).not.toHaveBeenCalled();
   });
 });

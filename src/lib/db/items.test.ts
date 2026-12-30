@@ -15,6 +15,7 @@ import {
   getRecentItems,
   isFileSaved,
   setItemFavorite,
+  setItemPinned,
   updateItem,
 } from "@/lib/db/items";
 
@@ -406,6 +407,30 @@ describe("setItemFavorite", () => {
     const sql = (query as TemplateStringsArray).join("?").replace(/\s+/g, " ").trim();
     expect(sql).toBe(
       'UPDATE "Item" SET "isFavorite" = ? WHERE "id" = ? AND "userId" = ?',
+    );
+    expect(values).toEqual([false, "item1", "user1"]);
+  });
+});
+
+describe("setItemPinned", () => {
+  it.each([
+    [1, true],
+    [0, false],
+  ])("with %i of the user's own rows changed returns %s", async (count, expected) => {
+    vi.mocked(prisma.$executeRaw).mockResolvedValue(count);
+
+    expect(await setItemPinned("user1", "item1", true)).toBe(expected);
+  });
+
+  it("only changes the pin of the user's own row, not `updatedAt`", async () => {
+    vi.mocked(prisma.$executeRaw).mockResolvedValue(1);
+
+    await setItemPinned("user1", "item1", false);
+
+    const [query, ...values] = vi.mocked(prisma.$executeRaw).mock.calls[0];
+    const sql = (query as TemplateStringsArray).join("?").replace(/\s+/g, " ").trim();
+    expect(sql).toBe(
+      'UPDATE "Item" SET "isPinned" = ? WHERE "id" = ? AND "userId" = ?',
     );
     expect(values).toEqual([false, "item1", "user1"]);
   });

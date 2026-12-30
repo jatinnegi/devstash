@@ -14,6 +14,9 @@ interface ItemActionBarProps {
   isFavorite: boolean;
   // Null while loading.
   onToggleFavorite: (() => void) | null;
+  isPinned: boolean;
+  // Null while loading.
+  onTogglePin: (() => void) | null;
   // Null while loading and for items without text (files and images).
   copyText: string | null;
   // Only for files and images, where it replaces Copy.
@@ -24,11 +27,12 @@ interface ItemActionBarProps {
   onDeleted: (() => void) | null;
 }
 
-// Pin just shows the item's state so far.
 export function ItemActionBar({
   item,
   isFavorite,
   onToggleFavorite,
+  isPinned,
+  onTogglePin,
   copyText,
   downloadUrl,
   onEdit,
@@ -49,8 +53,13 @@ export function ItemActionBar({
         <FavoriteStar isFavorite={isFavorite} />
         Favorite
       </Button>
-      <Button variant="ghost" aria-pressed={item?.isPinned ?? false}>
-        <Pin className={cn(item?.isPinned && "fill-current")} />
+      <Button
+        variant="ghost"
+        aria-pressed={isPinned}
+        disabled={!onTogglePin}
+        onClick={() => onTogglePin?.()}
+      >
+        <Pin className={cn(isPinned && "fill-current")} />
         Pin
       </Button>
       {downloadUrl ? (

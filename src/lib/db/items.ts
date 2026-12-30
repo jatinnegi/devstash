@@ -305,6 +305,20 @@ export async function setItemFavorite(
   return count > 0;
 }
 
+// Raw SQL for the same reason as `setItemFavorite`.
+// False if the item doesn't exist or belongs to someone else.
+export async function setItemPinned(
+  userId: string,
+  itemId: string,
+  isPinned: boolean,
+): Promise<boolean> {
+  const count = await prisma.$executeRaw`
+    UPDATE "Item" SET "isPinned" = ${isPinned}
+    WHERE "id" = ${itemId} AND "userId" = ${userId}
+  `;
+  return count > 0;
+}
+
 // Returns the key of the deleted item's file, which is still in R2.
 // Null if the item doesn't exist or belongs to someone else.
 export async function deleteItem(
