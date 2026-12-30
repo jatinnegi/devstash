@@ -18,7 +18,14 @@ import {
 
 vi.mock("@/lib/db", () => ({
   prisma: {
-    item: { create: vi.fn(), delete: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn() },
+    item: {
+      count: vi.fn(),
+      create: vi.fn(),
+      delete: vi.fn(),
+      findFirst: vi.fn(),
+      findMany: vi.fn(),
+      update: vi.fn(),
+    },
     itemType: { findFirstOrThrow: vi.fn() },
     $transaction: vi.fn(),
   },
@@ -96,10 +103,14 @@ describe("item card lists", () => {
   it.each([
     ["getPinnedItems", () => getPinnedItems("user1"), { isPinned: true }],
     ["getRecentItems", () => getRecentItems("user1"), {}],
-    ["getItemsByType", () => getItemsByType("user1", "type1"), { itemTypeId: "type1" }],
+    [
+      "getItemsByType",
+      async () => (await getItemsByType("user1", "type1", 1)).rows,
+      { itemTypeId: "type1" },
+    ],
     [
       "getItemsByCollection",
-      () => getItemsByCollection("user1", "col1"),
+      async () => (await getItemsByCollection("user1", "col1", 1)).rows,
       { collections: { some: { collectionId: "col1" } } },
     ],
   ])("%s returns the user's own items with their file name and size", async (_name, load, where) => {
@@ -113,6 +124,43 @@ describe("item card lists", () => {
         select: expect.objectContaining({ fileName: true, fileSize: true }),
       }),
     );
+  });
+
+  it("getRecentItems only loads the dashboard's 10 items", async () => {
+    findMany.mockResolvedValue([]);
+
+    await getRecentItems("user1");
+
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 10 }));
+  });
+
+  it.each([
+    ["getItemsByType", () => getItemsByType("user1", "type1", 2), { itemTypeId: "type1" }],
+    [
+      "getItemsByCollection",
+      () => getItemsByCollection("user1", "col1", 2),
+      { collections: { some: { collectionId: "col1" } } },
+    ],
+  ])("%s loads one page and counts the same items", async (_name, load, where) => {
+    findMany.mockResolvedValue([ITEM_ROW] as never);
+    vi.mocked(prisma.item.count).mockResolvedValue(25);
+
+    expect(await load()).toMatchObject({
+      rows: [{ id: "item1" }],
+      total: 25,
+      page: 2,
+      totalPages: 2,
+    });
+    expect(findMany).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        skip: 24,
+        take: 24,
+        orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+      }),
+    );
+    expect(prisma.item.count).toHaveBeenCalledExactlyOnceWith({
+      where: { userId: "user1", ...where },
+    });
   });
 });
 

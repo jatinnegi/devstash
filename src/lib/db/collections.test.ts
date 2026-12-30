@@ -4,9 +4,9 @@ import { prisma } from "@/lib/db";
 import {
   createCollection,
   deleteCollection,
-  getAllCollections,
   getCollectionById,
   getCollectionOptions,
+  getCollectionsPage,
   getRecentCollections,
   ownsCollections,
   updateCollection,
@@ -58,18 +58,37 @@ describe("collection card lists", () => {
   });
 
   it.each([
-    ["getAllCollections", getAllCollections, undefined],
-    ["getRecentCollections", getRecentCollections, 6],
-  ])("%s reads the user's own collections, newest change first", async (_name, load, take) => {
-    await load("user1");
+    ["getCollectionsPage", () => getCollectionsPage("user1", 2), { skip: 24, take: 24 }],
+    ["getRecentCollections", () => getRecentCollections("user1"), { skip: 0, take: 6 }],
+  ])("%s reads the user's own collections, newest change first", async (_name, load, range) => {
+    vi.mocked(prisma.collection.count).mockResolvedValue(26);
 
-    const query = vi.mocked(prisma.collection.findMany).mock.calls[0][0];
-    expect(query).toMatchObject({ where: { userId: "user1" }, orderBy: { updatedAt: "desc" } });
-    expect(query?.take).toBe(take);
+    await load();
+
+    expect(prisma.collection.findMany).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        where: { userId: "user1" },
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+        ...range,
+      }),
+    );
+  });
+
+  it("getCollectionsPage counts only the user's own collections", async () => {
+    vi.mocked(prisma.collection.count).mockResolvedValue(26);
+
+    expect(await getCollectionsPage("user1", 2)).toMatchObject({
+      total: 26,
+      page: 2,
+      totalPages: 2,
+    });
+    expect(prisma.collection.count).toHaveBeenCalledExactlyOnceWith({
+      where: { userId: "user1" },
+    });
   });
 
   it("returns the item count and types, with the default type for empty collections", async () => {
-    expect(await getAllCollections("user1")).toEqual([
+    expect(await getRecentCollections("user1")).toEqual([
       {
         id: "col1",
         name: "DevOps",

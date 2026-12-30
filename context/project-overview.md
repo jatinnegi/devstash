@@ -149,7 +149,7 @@ devstash/
 │   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor
 │   │   ├── search/               # SearchBar (opens the command palette), SearchPalette, SearchResults, HighlightedText
 │   │   ├── profile/              # ProfileInfo, UsageStats, ChangePasswordDialog, DeleteAccountDialog
-│   │   └── shared/               # AppLogo, UserAvatar, EmptyState, PageError, Skeletons, TypeIcon, UpgradeGate
+│   │   └── shared/               # AppLogo, UserAvatar, EmptyState, PageError, PageNavigation, Skeletons, TypeIcon, UpgradeGate
 │   ├── lib/
 │   │   ├── db.ts                 # Prisma client singleton
 │   │   ├── db/                   # Queries (server-only), always scoped by userId
@@ -178,6 +178,7 @@ devstash/
 │   │   │   └── uploads.ts        # Upload request + file name schemas
 │   │   ├── search.ts             # Search, ranking and highlights for the command palette (client)
 │   │   ├── fuzzy-match.ts        # Fuzzy match of a word: score + matched letters
+│   │   ├── pagination.ts         # Page sizes, page number from the URL, loading one page
 │   │   ├── tags.ts               # Comma-separated text ↔ tag list
 │   │   ├── code-language.ts      # Language name → editor language for highlighting
 │   │   └── utils.ts              # cn() and small helpers
@@ -621,6 +622,7 @@ All limit checks happen **server-side** through `src/lib/plan.ts`.
 
 - Sidebar: item type links + latest collections. On mobile it becomes a drawer (shadcn `Sheet`).
 - Desktop-first, mobile-usable.
+- `/items/[type]`, `/collections` and `/collections/[id]` show 24 cards per page (`?page=<n>`), with numbered page links at the bottom. The page size must be a multiple of 6, because the grids show 1, 2 or 3 cards per row.
 - Micro-interactions: smooth transitions, card hover states, toasts (Sonner) for every mutation, loading skeletons for every async view.
 
 ---
