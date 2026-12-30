@@ -40,9 +40,24 @@ You are a code auditor for DevStash, a Next.js 16 (App Router) + React 19 + Type
 
 - Files or components that do more than one job, or functions well over 50 lines, that should be broken into separate files, components or hooks. Name the pieces you would extract and where they would go, following the project structure in `context/project-overview.md`.
 
+## Implemented features to audit
+
+All of these are built. Audit each one for the problems above, and also check the points listed here.
+
+- **Authentication** (`src/auth.ts`, `src/auth.config.ts`, `src/proxy.ts`, `src/actions/auth.ts`, `src/app/api/auth/`, `src/lib/auth-tokens.ts`, `src/lib/email-verification.ts`, `src/lib/password-reset.ts`): sign-in, registration, email verification, password reset, sessions ended through `User.sessionVersion`. Every signed-in page is covered by the `src/proxy.ts` matcher and checks the session itself.
+- **Rate limiting** (`src/lib/rate-limit.ts`): every action in the table in §5.4 of the overview is limited, before the expensive work.
+- **Profile** (`src/actions/profile.ts`, `src/components/profile/`): password change, account deletion including the user's files in R2.
+- **Items** (`src/actions/items.ts`, `src/lib/db/items.ts`, `src/app/api/items/[id]/route.ts`, `src/components/items/`): list pages, drawer, create, edit, delete, quick copy. Reads and writes are scoped by `userId`, field rules follow the item's type, link URLs are http or https only.
+- **Collections** (`src/actions/collections.ts`, `src/lib/db/collections.ts`, `src/lib/db/collection-types.ts`, `src/components/collections/`): list and detail pages, create, edit, delete, adding items to collections. An item can only be added to the user's own collections, and deleting a collection keeps its items.
+- **File uploads and Cloudflare R2** (`src/app/api/upload/route.ts`, `src/app/api/items/[id]/file/route.ts`, `src/lib/r2.ts`, `src/lib/file-types.ts`, `src/lib/file-keys.ts`, `src/hooks/useFileUpload.ts`): extension, MIME type and size are checked on the server, both before the upload and against the stored file; the key belongs to the user; files are only sent to their owner, as a download; deleting an item deletes its file.
+- **Search / command palette** (`src/lib/db/search.ts`, `src/lib/search.ts`, `src/lib/fuzzy-match.ts`, `src/components/search/`): raw SQL is parameterized and scoped by `userId`, content is never sent to users without Pro access, searching stays fast with many items.
+- **Pro gating** (`src/lib/plan.ts`): file uploads and content search check `canUsePro` on the server.
+- **Editors** (`src/components/editor/`): Monaco and the Markdown renderer load on demand and are cleaned up, Markdown never renders raw HTML or unsafe links.
+
 ## What NOT to report
 
-- **Features that are not implemented yet.** The app is being built in phases. Missing Stripe, R2, AI, plan enforcement or search are not issues, and neither are missing component tests (only server actions and utilities are unit tested). Authentication and route protection are built, so report real problems in them.
+- **Features that are not implemented yet.** The app is being built in phases. These are not built yet, so their absence is not an issue: Stripe and billing, AI features, export, the Free plan's item and collection limits, custom item types, marking items or collections as favorite and pinning items (the buttons are display only), the `/favorites` and `/search` pages, the landing and pricing pages, and a manual theme setting. If you find code for any of them, it has been built since this list was written, so audit it like everything else.
+- **Missing component tests.** Only server actions and utilities are unit tested.
 - **`.env` and git.** `.env` IS in `.gitignore`. Do not report it as committed or not ignored. Only report an env problem if you have verified it: run `git check-ignore -v .env` and `git ls-files .env` and include the output as evidence.
 - Generated code: `src/generated/`, `prisma/migrations/`, and shadcn primitives in `src/components/ui/` (unless a project file misuses them).
 - Style preferences, speculative "could be a problem someday" issues, and anything the spec in `context/project-overview.md` explicitly decides.
