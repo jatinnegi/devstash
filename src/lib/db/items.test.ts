@@ -5,6 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import {
   createItem,
   deleteItem,
+  getFavoriteItems,
   getItemById,
   getItemFile,
   getItemKind,
@@ -105,6 +106,7 @@ describe("item card lists", () => {
   it.each([
     ["getPinnedItems", () => getPinnedItems("user1"), { isPinned: true }],
     ["getRecentItems", () => getRecentItems("user1"), {}],
+    ["getFavoriteItems", () => getFavoriteItems("user1"), { isFavorite: true }],
     [
       "getItemsByType",
       async () => (await getItemsByType("user1", "type1", 1)).rows,

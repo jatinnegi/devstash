@@ -112,6 +112,16 @@ export async function getRecentItems(
   return items.map(toDashboardItem);
 }
 
+// All of them, newest first.
+export async function getFavoriteItems(userId: string): Promise<DashboardItem[]> {
+  const items = await prisma.item.findMany({
+    where: { userId, isFavorite: true },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: DASHBOARD_ITEM_SELECT,
+  });
+  return items.map(toDashboardItem);
+}
+
 // A system type or one of the user's own types; null if the slug is unknown.
 // Cached per request because the page and its metadata both need it.
 export const getItemTypeBySlug = cache(
