@@ -7,7 +7,7 @@ import { fileNameSchema } from "@/lib/validations/uploads";
 export const itemIdSchema = z.string().regex(/^[a-z0-9]{1,64}$/i);
 
 // Short text where an empty value means "not set".
-const optionalText = z
+export const optionalText = z
   .string()
   .trim()
   .transform((value) => value || null)
