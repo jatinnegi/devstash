@@ -136,6 +136,18 @@ export async function getItemsByType(
 }
 
 // Everything the item drawer shows; null if the item doesn't exist or belongs to someone else.
+export async function getItemsByCollection(
+  userId: string,
+  collectionId: string,
+): Promise<DashboardItem[]> {
+  const items = await prisma.item.findMany({
+    where: { userId, collections: { some: { collectionId } } },
+    orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
+    select: DASHBOARD_ITEM_SELECT,
+  });
+  return items.map(toDashboardItem);
+}
+
 export async function getItemById(userId: string, itemId: string): Promise<ItemDetail | null> {
   const item = await prisma.item.findFirst({
     where: { id: itemId, userId },

@@ -1,7 +1,7 @@
+import { CollectionGridSkeleton } from "@/components/collections/CollectionGridSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const STAT_CARD_COUNT = 4;
-const COLLECTION_CARD_COUNT = 6;
 const ITEM_ROW_COUNT = 4;
 
 export default function DashboardLoading() {
@@ -20,11 +20,7 @@ export default function DashboardLoading() {
 
       <section className="flex flex-col gap-4">
         <Skeleton className="h-6 w-40" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: COLLECTION_CARD_COUNT }, (_, i) => (
-            <Skeleton key={i} className="h-32 rounded-xl" />
-          ))}
-        </div>
+        <CollectionGridSkeleton />
       </section>
 
       <section className="flex flex-col gap-4">

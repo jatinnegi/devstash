@@ -4,7 +4,7 @@ import { SYSTEM_ITEM_TYPES } from "@/lib/item-types";
 import { fileNameSchema } from "@/lib/validations/uploads";
 
 // IDs are cuids: letters and digits only.
-const ID_PATTERN = /^[a-z0-9]{1,64}$/i;
+export const ID_PATTERN = /^[a-z0-9]{1,64}$/i;
 
 export const itemIdSchema = z.string().regex(ID_PATTERN);
 

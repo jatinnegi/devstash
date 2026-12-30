@@ -28,7 +28,9 @@ export function CollectionCard({ collection }: CollectionCardProps) {
             <Star className="size-3.5 shrink-0 fill-amber-400 text-amber-400" aria-label="Favorite" />
           )}
         </div>
-        <p className="text-xs text-muted-foreground">{collection.itemCount} items</p>
+        <p className="text-xs text-muted-foreground">
+          {collection.itemCount} {collection.itemCount === 1 ? "item" : "items"}
+        </p>
         <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{collection.description}</p>
         <div className="mt-3 flex items-center gap-2">
           {collection.types.map((type) => (

@@ -1,9 +1,11 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { prisma } from "@/lib/db";
 import { getCollectionTypes, getDominantType, ITEM_TYPE_SELECT } from "@/lib/db/collection-types";
 import type { CreateCollectionData } from "@/lib/validations/collections";
-import type { CollectionSummary } from "@/types/collections";
+import type { CollectionDetails, CollectionSummary } from "@/types/collections";
 import type { DashboardCollection } from "@/types/dashboard";
 import type { SidebarCollection, SidebarCollections } from "@/types/sidebar";
 
@@ -22,10 +24,8 @@ export interface CollectionStats {
   favoriteCollections: number;
 }
 
-export async function getRecentCollections(
-  userId: string,
-  limit = RECENT_COLLECTIONS_LIMIT,
-): Promise<DashboardCollection[]> {
+// The user's collections with the data for their cards, most recently updated first.
+async function getCollectionCards(userId: string, limit?: number): Promise<DashboardCollection[]> {
   const collections = await prisma.collection.findMany({
     where: { userId },
     orderBy: { updatedAt: "desc" },
@@ -57,6 +57,27 @@ export async function getRecentCollections(
     };
   });
 }
+
+export async function getRecentCollections(
+  userId: string,
+  limit = RECENT_COLLECTIONS_LIMIT,
+): Promise<DashboardCollection[]> {
+  return getCollectionCards(userId, limit);
+}
+
+export async function getAllCollections(userId: string): Promise<DashboardCollection[]> {
+  return getCollectionCards(userId);
+}
+
+// Null if the collection doesn't exist or belongs to another user.
+// Cached per request because the page and its metadata both need it.
+export const getCollectionById = cache(
+  async (userId: string, collectionId: string): Promise<CollectionDetails | null> =>
+    prisma.collection.findFirst({
+      where: { id: collectionId, userId },
+      select: { id: true, name: true, description: true, isFavorite: true },
+    }),
+);
 
 // Favorite collections (all) and the most recently updated non-favorite ones.
 export async function getSidebarCollections(
