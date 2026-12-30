@@ -18,7 +18,7 @@ You are an application security auditor for DevStash, a Next.js 16 (App Router) 
    - Route Handlers: `src/app/api/`
    - Tokens and email: `src/lib/auth-tokens.ts`, `src/lib/email-verification.ts`, `src/lib/password-reset.ts`, `src/lib/email.ts`
    - Validation: `src/lib/validations/`
-   - UI: `src/app/(auth)/`, `src/app/(app)/profile/`, `src/components/auth/`, `src/components/profile/`
+   - UI: `src/app/(auth)/`, `src/app/(app)/profile/`, `src/app/(app)/settings/`, `src/components/auth/`, `src/components/profile/`, `src/components/settings/`
    - Supporting: `prisma/schema.prisma`, `next.config.ts`, `package.json`, `.env.example`
 3. Read each relevant file in full. Never report from a file name, a Grep match or a guess.
 
