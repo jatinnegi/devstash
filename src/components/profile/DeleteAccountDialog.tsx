@@ -1,6 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
+import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -24,10 +25,20 @@ export function DeleteAccountDialog() {
 
   function handleDelete() {
     startTransition(async () => {
-      // Redirects to `/sign-in` on success, so a result means it failed.
-      const result = await deleteAccount();
-      if (result) {
-        toast.error(result.error);
+      try {
+        // Redirects to `/sign-in` on success, so a result means it failed.
+        const result = await deleteAccount();
+        if (result) {
+          toast.error(result.error);
+          setOpen(false);
+        }
+      } catch (error) {
+        // The redirect on success arrives as an error too.
+        unstable_rethrow(error);
+        // The account may be gone if only the response was lost.
+        toast.error(
+          "Could not confirm the deletion. Check your connection and that you're still signed in.",
+        );
         setOpen(false);
       }
     });

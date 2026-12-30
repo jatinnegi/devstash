@@ -15,13 +15,17 @@ export function ResendVerificationButton({ email }: ResendVerificationButtonProp
 
   function handleClick() {
     startTransition(async () => {
-      const result = await resendVerificationEmail(email);
-      if (result.success && result.data.alreadyVerified) {
-        toast.info("Your email is already verified", { description: "You can sign in now." });
-      } else if (result.success) {
-        toast.success("Verification email sent", { description: `Check ${email} for the link.` });
-      } else {
-        toast.error(result.error);
+      try {
+        const result = await resendVerificationEmail(email);
+        if (result.success && result.data.alreadyVerified) {
+          toast.info("Your email is already verified", { description: "You can sign in now." });
+        } else if (result.success) {
+          toast.success("Verification email sent", { description: `Check ${email} for the link.` });
+        } else {
+          toast.error(result.error);
+        }
+      } catch {
+        toast.error("Could not reach the server. Check your connection and try again.");
       }
     });
   }

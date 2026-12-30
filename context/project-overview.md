@@ -126,6 +126,7 @@ devstash/
 │   │   │   ├── export/route.ts              # JSON / ZIP export
 │   │   │   └── webhooks/stripe/route.ts
 │   │   ├── globals.css           # Tailwind v4 + theme tokens
+│   │   ├── error.tsx             # Error page; (app) and (auth) have their own
 │   │   └── layout.tsx            # Root layout, toaster
 │   ├── actions/                  # Server Actions (mutations)
 │   │   ├── auth.ts               # Sign in (credentials, GitHub), sign out, password reset
@@ -143,7 +144,7 @@ devstash/
 │   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor
 │   │   ├── search/               # SearchBar, SearchResults
 │   │   ├── profile/              # ProfileInfo, UsageStats, ChangePasswordDialog, DeleteAccountDialog
-│   │   └── shared/               # AppLogo, UserAvatar, EmptyState, Skeletons, TypeIcon, UpgradeGate
+│   │   └── shared/               # AppLogo, UserAvatar, EmptyState, PageError, Skeletons, TypeIcon, UpgradeGate
 │   ├── lib/
 │   │   ├── db.ts                 # Prisma client singleton
 │   │   ├── db/                   # Queries (server-only), always scoped by userId
