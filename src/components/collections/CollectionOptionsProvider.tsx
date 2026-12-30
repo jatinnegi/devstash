@@ -2,9 +2,9 @@
 
 import { createContext, use } from "react";
 
-import type { CollectionSummary } from "@/types/collections";
+import type { CollectionOption } from "@/types/collections";
 
-type OptionsPromise = Promise<CollectionSummary[] | null>;
+type OptionsPromise = Promise<CollectionOption[] | null>;
 
 const CollectionOptionsContext = createContext<OptionsPromise | null>(null);
 
@@ -13,7 +13,7 @@ interface CollectionOptionsProviderProps {
   children: React.ReactNode;
 }
 
-// Shares the user's collections with the item forms. The app layout loads them, so
+// Shares the user's collections with the item forms and the search. The app layout loads them, so
 // `router.refresh()` updates them too.
 export function CollectionOptionsProvider({
   optionsPromise,
@@ -23,7 +23,7 @@ export function CollectionOptionsProvider({
 }
 
 // Suspends until the collections have loaded; null if they couldn't be loaded.
-export function useCollectionOptions(): CollectionSummary[] | null {
+export function useCollectionOptions(): CollectionOption[] | null {
   const optionsPromise = use(CollectionOptionsContext);
   if (!optionsPromise) {
     throw new Error("useCollectionOptions must be used within a CollectionOptionsProvider");

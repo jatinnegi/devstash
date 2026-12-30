@@ -21,7 +21,7 @@ export function ItemCardLink({ item, children }: ItemCardLinkProps) {
       prefetch={false}
       onNavigate={(event) => {
         event.preventDefault();
-        openItem(item);
+        openItem(item.id, item);
       }}
       className="group rounded-xl outline-none"
     >

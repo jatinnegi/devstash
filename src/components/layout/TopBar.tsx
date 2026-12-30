@@ -1,29 +1,19 @@
-import { Search } from "lucide-react";
-
 import { NewCollectionDialog } from "@/components/collections/NewCollectionDialog";
 import { NewItemDialog } from "@/components/items/NewItemDialog";
 import { SidebarToggle } from "@/components/layout/SidebarToggle";
-import { Input } from "@/components/ui/input";
-import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { SearchBar } from "@/components/search/SearchBar";
+import type { SearchItem } from "@/types/search";
 
-export function TopBar() {
+interface TopBarProps {
+  searchItemsPromise: Promise<SearchItem[] | null>;
+}
+
+export function TopBar({ searchItemsPromise }: TopBarProps) {
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
       <SidebarToggle />
 
-      <div className="relative w-full max-w-md">
-        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          placeholder="Search items..."
-          aria-label="Search items"
-          className="h-9 pl-8 sm:pr-14"
-        />
-        <KbdGroup className="absolute top-1/2 right-2 hidden -translate-y-1/2 sm:inline-flex">
-          <Kbd>⌘</Kbd>
-          <Kbd>K</Kbd>
-        </KbdGroup>
-      </div>
+      <SearchBar itemsPromise={searchItemsPromise} />
 
       <div className="ml-auto flex items-center gap-2">
         <NewCollectionDialog />

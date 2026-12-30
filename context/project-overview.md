@@ -142,7 +142,7 @@ devstash/
 │   │   ├── items/                # ItemCard, ItemList, ImageCard, ImageGallery, ItemDrawer, ItemEditForm, NewItemDialog, FileUpload
 │   │   ├── collections/          # NewCollectionDialog, EditCollectionDialog, DeleteCollectionDialog, CollectionMenu, CollectionGrid, CollectionPicker, CollectionOptionsProvider
 │   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor
-│   │   ├── search/               # SearchBar, SearchResults
+│   │   ├── search/               # SearchBar (opens the command palette), SearchPalette, SearchResults, HighlightedText
 │   │   ├── profile/              # ProfileInfo, UsageStats, ChangePasswordDialog, DeleteAccountDialog
 │   │   └── shared/               # AppLogo, UserAvatar, EmptyState, PageError, Skeletons, TypeIcon, UpgradeGate
 │   ├── lib/
@@ -151,7 +151,7 @@ devstash/
 │   │   │   ├── items.ts
 │   │   │   ├── collections.ts
 │   │   │   ├── collection-types.ts  # Item types per collection, dominant type
-│   │   │   ├── search.ts
+│   │   │   ├── search.ts         # Items for the command palette
 │   │   │   └── user.ts           # getCurrentUserId()
 │   │   ├── email.ts              # Resend client + transactional emails
 │   │   ├── auth-tokens.ts        # Shared link-token helpers (hash, APP_URL, reset prefix)
@@ -171,6 +171,8 @@ devstash/
 │   │   │   ├── items.ts          # Item ID, create + update schemas
 │   │   │   ├── collections.ts    # Collection ID, create + update schemas
 │   │   │   └── uploads.ts        # Upload request + file name schemas
+│   │   ├── search.ts             # Search, ranking and highlights for the command palette (client)
+│   │   ├── fuzzy-match.ts        # Fuzzy match of a word: score + matched letters
 │   │   ├── tags.ts               # Comma-separated text ↔ tag list
 │   │   ├── code-language.ts      # Language name → editor language for highlighting
 │   │   └── utils.ts              # cn() and small helpers
@@ -232,8 +234,10 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 
 ### 5.3 Search
 
-- Fields: title, content, tags, type.
-- Free: title + tags + type filter. Pro: full content search (start with Postgres full-text search).
+- Command palette (shadcn `command`, `cmdk`), opened with ⌘K / Ctrl+K or the search field in the top bar. Not available while a form or confirmation dialog is open.
+- Fuzzy search in the browser over data the `(app)` layout loads in advance: items by title, tags and type, collections by name. Every word of the query must match, and the matching letters are shown in bold.
+- Pro (`canUsePro`): also the first 200 characters of the content, or the URL for links. Without it, the content is never sent to the browser.
+- Later: `/search` page with full content search for Pro (start with Postgres full-text search).
 
 ### 5.4 Authentication
 
