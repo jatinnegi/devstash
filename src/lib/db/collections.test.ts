@@ -3,16 +3,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/db";
 import {
   createCollection,
+  deleteCollection,
   getAllCollections,
   getCollectionById,
   getCollectionOptions,
   getRecentCollections,
   ownsCollections,
+  updateCollection,
 } from "@/lib/db/collections";
 
 vi.mock("@/lib/db", () => ({
   prisma: {
-    collection: { count: vi.fn(), create: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
+    collection: {
+      count: vi.fn(),
+      create: vi.fn(),
+      deleteMany: vi.fn(),
+      findFirst: vi.fn(),
+      findMany: vi.fn(),
+      updateManyAndReturn: vi.fn(),
+    },
     itemType: { findMany: vi.fn() },
     $queryRaw: vi.fn(),
   },
@@ -110,6 +119,39 @@ describe("createCollection", () => {
     expect(prisma.collection.create).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ data: { name: "DevOps", description: null, userId: "user1" } }),
     );
+  });
+});
+
+describe("updateCollection", () => {
+  it("changes only the user's own collection and returns it", async () => {
+    const saved = { id: "col1", name: "DevOps" };
+    vi.mocked(prisma.collection.updateManyAndReturn).mockResolvedValue([saved] as never);
+
+    const data = { name: "DevOps", description: null };
+    expect(await updateCollection("user1", "col1", data)).toEqual(saved);
+    expect(prisma.collection.updateManyAndReturn).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ where: { id: "col1", userId: "user1" }, data }),
+    );
+  });
+
+  it("returns null when nothing is found", async () => {
+    vi.mocked(prisma.collection.updateManyAndReturn).mockResolvedValue([]);
+
+    expect(await updateCollection("user1", "col1", { name: "DevOps" })).toBeNull();
+  });
+});
+
+describe("deleteCollection", () => {
+  it.each([
+    [1, true],
+    [0, false],
+  ])("with %i of the user's own collections deleted returns %s", async (count, expected) => {
+    vi.mocked(prisma.collection.deleteMany).mockResolvedValue({ count });
+
+    expect(await deleteCollection("user1", "col1")).toBe(expected);
+    expect(prisma.collection.deleteMany).toHaveBeenCalledExactlyOnceWith({
+      where: { id: "col1", userId: "user1" },
+    });
   });
 });
 

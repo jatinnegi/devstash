@@ -9,5 +9,11 @@ export const createCollectionSchema = z.object({
   description: optionalText,
 });
 
+// Editing replaces both fields.
+export const updateCollectionSchema = createCollectionSchema;
+
 export type CreateCollectionInput = z.input<typeof createCollectionSchema>;
 export type CreateCollectionData = z.output<typeof createCollectionSchema>;
+
+export type UpdateCollectionInput = z.input<typeof updateCollectionSchema>;
+export type UpdateCollectionData = z.output<typeof updateCollectionSchema>;

@@ -1,10 +1,26 @@
-# Current Feature
+# Current Feature: Collection Edit, Delete and Favorite Actions
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- `/collections/[id]` has edit, delete and favorite buttons in the page header
+- Edit opens a dialog to change the collection's metadata (name and description)
+- Delete asks for confirmation first, then deletes only the collection: its items are kept and are just no longer in that collection
+- After deleting from `/collections/[id]`, the user goes to `/collections`
+- Collection cards on `/collections` and the dashboard have a 3-dots button that opens a dropdown with edit, delete and favorite
+- Clicking anywhere else on a card opens that collection's page
+- Favorite is display only for now (button and menu item, no server action)
+
 ## Notes
+
+- The cards have no 3-dots button yet, and the whole card is one link. A button can't be nested in a link, so the menu has to sit next to the link, as with the copy and download buttons on `ItemCard`.
+- Reuse the existing patterns: `NewCollectionDialog` / `NewCollectionForm` for editing, `DeleteItemDialog` for the confirmation, shadcn `dropdown-menu` for the menu. The page and the cards share the same edit and delete dialogs.
+- New `updateCollection` and `deleteCollection` server actions, validated with Zod and scoped by `userId`, with unit tests.
+- No migration: deleting a collection cascades to its `ItemCollection` rows only, not to items.
+- Sidebar, cards and counts update without a reload, with a toast after each change.
 
 ## History
 
