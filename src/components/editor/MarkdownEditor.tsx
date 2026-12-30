@@ -1,8 +1,9 @@
 "use client";
 
 import { Copy } from "lucide-react";
+import { useEffect, useState } from "react";
 
-import { MarkdownPreview } from "@/components/editor/MarkdownPreview";
+import type { MarkdownPreview } from "@/components/editor/MarkdownPreview";
 import { copyToClipboard } from "@/components/shared/copy-to-clipboard";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -87,11 +88,41 @@ export function MarkdownEditor({
         className="min-h-0 grow overflow-y-auto p-3 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
       >
         {value.trim() ? (
-          <MarkdownPreview>{value}</MarkdownPreview>
+          <LazyMarkdownPreview>{value}</LazyMarkdownPreview>
         ) : (
           <p className="text-muted-foreground">Nothing to preview.</p>
         )}
       </TabsContent>
     </Tabs>
+  );
+}
+
+// Kept after the first load, so that later previews don't start with the plain text.
+let loadedPreview: typeof MarkdownPreview | null = null;
+
+// Loads the Markdown renderer the first time a preview is shown. Until then, or if it can't load,
+// this shows the plain text. After a failure, the next preview tries again.
+function LazyMarkdownPreview({ children }: { children: string }) {
+  const [Preview, setPreview] = useState(() => loadedPreview);
+
+  useEffect(() => {
+    let active = true;
+    import("@/components/editor/MarkdownPreview")
+      .then((module) => {
+        loadedPreview = module.MarkdownPreview;
+        if (active) setPreview(() => module.MarkdownPreview);
+      })
+      .catch(() => {
+        // The plain text stays.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return Preview ? (
+    <Preview>{children}</Preview>
+  ) : (
+    <div className="leading-relaxed wrap-break-word whitespace-pre-wrap">{children}</div>
   );
 }
