@@ -4,12 +4,18 @@ import { cache } from "react";
 
 import { prisma } from "@/lib/db";
 import { getCollectionTypes, getDominantType, ITEM_TYPE_SELECT } from "@/lib/db/collection-types";
+import {
+  COLLECTIONS_PER_PAGE,
+  loadPage,
+  type PageRange,
+  type PaginatedResult,
+} from "@/lib/pagination";
 import type { CreateCollectionData, UpdateCollectionData } from "@/lib/validations/collections";
 import type { CollectionDetails, CollectionOption, CollectionSummary } from "@/types/collections";
 import type { DashboardCollection } from "@/types/dashboard";
 import type { SidebarCollection, SidebarCollections } from "@/types/sidebar";
 
-const RECENT_COLLECTIONS_LIMIT = 6;
+const DASHBOARD_COLLECTIONS_LIMIT = 6;
 const SIDEBAR_RECENT_COLLECTIONS_LIMIT = 5;
 
 const SIDEBAR_COLLECTION_SELECT = {
@@ -25,11 +31,15 @@ export interface CollectionStats {
 }
 
 // The user's collections with the data for their cards, most recently updated first.
-async function getCollectionCards(userId: string, limit?: number): Promise<DashboardCollection[]> {
+async function getCollectionCards(
+  userId: string,
+  range: PageRange,
+): Promise<DashboardCollection[]> {
   const collections = await prisma.collection.findMany({
     where: { userId },
-    orderBy: { updatedAt: "desc" },
-    take: limit,
+    // The ID keeps the order of equal dates the same on every page.
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    ...range,
     select: {
       id: true,
       name: true,
@@ -60,13 +70,21 @@ async function getCollectionCards(userId: string, limit?: number): Promise<Dashb
 
 export async function getRecentCollections(
   userId: string,
-  limit = RECENT_COLLECTIONS_LIMIT,
+  limit = DASHBOARD_COLLECTIONS_LIMIT,
 ): Promise<DashboardCollection[]> {
-  return getCollectionCards(userId, limit);
+  return getCollectionCards(userId, { skip: 0, take: limit });
 }
 
-export async function getAllCollections(userId: string): Promise<DashboardCollection[]> {
-  return getCollectionCards(userId);
+export async function getCollectionsPage(
+  userId: string,
+  page: number,
+): Promise<PaginatedResult<DashboardCollection>> {
+  return loadPage(
+    page,
+    COLLECTIONS_PER_PAGE,
+    () => prisma.collection.count({ where: { userId } }),
+    (range) => getCollectionCards(userId, range),
+  );
 }
 
 // Null if the collection doesn't exist or belongs to another user.

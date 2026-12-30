@@ -5,12 +5,13 @@ import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import { getItemTypeSortIndex, isProItemType } from "@/lib/item-types";
+import { ITEMS_PER_PAGE, loadPage, type PaginatedResult } from "@/lib/pagination";
 import type { UpdateItemData } from "@/lib/validations/items";
 import type { DashboardItem } from "@/types/dashboard";
 import type { ItemDetail, ItemKind, ItemTypeDetails } from "@/types/items";
 import type { SidebarItemType } from "@/types/sidebar";
 
-const RECENT_ITEMS_LIMIT = 10;
+const DASHBOARD_RECENT_ITEMS_LIMIT = 10;
 // The Neon adapter opens a WebSocket per transaction, which can take several seconds.
 const TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 20_000 };
 
@@ -99,7 +100,7 @@ export async function getPinnedItems(userId: string): Promise<DashboardItem[]> {
 
 export async function getRecentItems(
   userId: string,
-  limit = RECENT_ITEMS_LIMIT,
+  limit = DASHBOARD_RECENT_ITEMS_LIMIT,
 ): Promise<DashboardItem[]> {
   const items = await prisma.item.findMany({
     where: { userId },
@@ -123,31 +124,45 @@ export const getItemTypeBySlug = cache(
     }),
 );
 
+// One page of items, pinned first, then newest.
+async function getItemsPage(
+  where: Prisma.ItemWhereInput & { userId: string },
+  page: number,
+): Promise<PaginatedResult<DashboardItem>> {
+  return loadPage(
+    page,
+    ITEMS_PER_PAGE,
+    () => prisma.item.count({ where }),
+    async (range) => {
+      const items = await prisma.item.findMany({
+        where,
+        // The ID keeps the order of equal dates the same on every page.
+        orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+        ...range,
+        select: DASHBOARD_ITEM_SELECT,
+      });
+      return items.map(toDashboardItem);
+    },
+  );
+}
+
 export async function getItemsByType(
   userId: string,
   itemTypeId: string,
-): Promise<DashboardItem[]> {
-  const items = await prisma.item.findMany({
-    where: { userId, itemTypeId },
-    orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
-    select: DASHBOARD_ITEM_SELECT,
-  });
-  return items.map(toDashboardItem);
+  page: number,
+): Promise<PaginatedResult<DashboardItem>> {
+  return getItemsPage({ userId, itemTypeId }, page);
 }
 
-// Everything the item drawer shows; null if the item doesn't exist or belongs to someone else.
 export async function getItemsByCollection(
   userId: string,
   collectionId: string,
-): Promise<DashboardItem[]> {
-  const items = await prisma.item.findMany({
-    where: { userId, collections: { some: { collectionId } } },
-    orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
-    select: DASHBOARD_ITEM_SELECT,
-  });
-  return items.map(toDashboardItem);
+  page: number,
+): Promise<PaginatedResult<DashboardItem>> {
+  return getItemsPage({ userId, collections: { some: { collectionId } } }, page);
 }
 
+// Everything the item drawer shows; null if the item doesn't exist or belongs to someone else.
 export async function getItemById(userId: string, itemId: string): Promise<ItemDetail | null> {
   const item = await prisma.item.findFirst({
     where: { id: itemId, userId },

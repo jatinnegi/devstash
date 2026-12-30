@@ -1,10 +1,28 @@
-# Current Feature
+# Current Feature: Pagination
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Add pagination to `/items/[type]`, `/collections/[id]` and `/collections`
+- Show pagination controls at the bottom with numbered page links and prev/next links
+- Disable (grey out) prev/next when there is no previous/next page
+- Use constants for the page sizes: `ITEMS_PER_PAGE` = 24, `COLLECTIONS_PER_PAGE` = 24
+- Use constants for the dashboard limits: `DASHBOARD_COLLECTIONS_LIMIT` = 6, `DASHBOARD_RECENT_ITEMS_LIMIT` = 10
+- Only fetch the items or collections that the page shows, never all of them at once
+- No empty space in the last row of a page, except on the last page, at every number of columns
+
 ## Notes
+
+- Spec: `context/features/pagination-spec.md`
+- Page size: the grids show 1, 2 or 3 per row depending on screen size and sidebar, so it must stay a multiple of 6 to avoid empty space
+- `/collections` isn't in the spec's list of pages, but is confirmed as part of this feature
+- The page headers show the total from `items.length` / `collections.length`, so they need a separate count query
+- The dashboard limits already exist with the same values as `RECENT_COLLECTIONS_LIMIT` (`src/lib/db/collections.ts`) and `RECENT_ITEMS_LIMIT` (`src/lib/db/items.ts`): rename them
+- The lists are sorted by `createdAt` or `updatedAt`, which can be equal: add `id` as the last sort field, so no item is repeated or skipped between pages
+- The item drawer uses `?item=<id>` and keeps other search params, so a page param in the URL works with it; page links must not carry `item` over
 
 ## History
 
