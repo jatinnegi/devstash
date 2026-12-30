@@ -3,7 +3,7 @@
 import { FolderPlus } from "lucide-react";
 import { useState, useTransition } from "react";
 
-import { NewCollectionForm } from "@/components/collections/NewCollectionForm";
+import { CollectionForm } from "@/components/collections/CollectionForm";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -30,10 +30,10 @@ export function NewCollectionDialog() {
           <DialogTitle>New collection</DialogTitle>
           <DialogDescription>Group related items of any type.</DialogDescription>
         </DialogHeader>
-        <NewCollectionForm
+        <CollectionForm
           pending={pending}
           startTransition={startTransition}
-          onCreated={() => setOpen(false)}
+          onSaved={() => setOpen(false)}
         />
       </DialogContent>
     </Dialog>

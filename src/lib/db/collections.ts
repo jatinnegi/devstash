@@ -4,7 +4,7 @@ import { cache } from "react";
 
 import { prisma } from "@/lib/db";
 import { getCollectionTypes, getDominantType, ITEM_TYPE_SELECT } from "@/lib/db/collection-types";
-import type { CreateCollectionData } from "@/lib/validations/collections";
+import type { CreateCollectionData, UpdateCollectionData } from "@/lib/validations/collections";
 import type { CollectionDetails, CollectionSummary } from "@/types/collections";
 import type { DashboardCollection } from "@/types/dashboard";
 import type { SidebarCollection, SidebarCollections } from "@/types/sidebar";
@@ -152,4 +152,25 @@ export async function createCollection(
     data: { name, description, userId },
     select: { id: true, name: true },
   });
+}
+
+// Null if the collection doesn't exist or belongs to another user.
+export async function updateCollection(
+  userId: string,
+  collectionId: string,
+  { name, description }: UpdateCollectionData,
+): Promise<CollectionSummary | null> {
+  const collections = await prisma.collection.updateManyAndReturn({
+    where: { id: collectionId, userId },
+    data: { name, description },
+    select: { id: true, name: true },
+  });
+  return collections[0] ?? null;
+}
+
+// Only removes the collection and its links to items, not the items themselves.
+// False if the collection doesn't exist or belongs to another user.
+export async function deleteCollection(userId: string, collectionId: string): Promise<boolean> {
+  const { count } = await prisma.collection.deleteMany({ where: { id: collectionId, userId } });
+  return count > 0;
 }

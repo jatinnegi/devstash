@@ -132,7 +132,7 @@ devstash/
 │   │   ├── auth.ts               # Sign in (credentials, GitHub), sign out, password reset
 │   │   ├── profile.ts            # Change password, delete account
 │   │   ├── items.ts              # Create, update or delete an item
-│   │   ├── collections.ts        # Create a collection
+│   │   ├── collections.ts        # Create, update or delete a collection
 │   │   └── tags.ts
 │   ├── components/
 │   │   ├── ui/                   # shadcn/ui primitives (generated)
@@ -140,7 +140,7 @@ devstash/
 │   │   ├── layout/               # AppSidebar, Sidebar, TopBar, ThemeToggle
 │   │   ├── dashboard/            # StatsCards, CollectionCard, DashboardSection
 │   │   ├── items/                # ItemCard, ItemList, ImageCard, ImageGallery, ItemDrawer, ItemEditForm, NewItemDialog, FileUpload
-│   │   ├── collections/          # NewCollectionDialog, CollectionGrid, CollectionPicker, CollectionOptionsProvider
+│   │   ├── collections/          # NewCollectionDialog, EditCollectionDialog, DeleteCollectionDialog, CollectionMenu, CollectionGrid, CollectionPicker, CollectionOptionsProvider
 │   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor
 │   │   ├── search/               # SearchBar, SearchResults
 │   │   ├── profile/              # ProfileInfo, UsageStats, ChangePasswordDialog, DeleteAccountDialog
@@ -169,7 +169,7 @@ devstash/
 │   │   ├── validations/          # Zod schemas
 │   │   │   ├── auth.ts           # Sign-in + registration schemas
 │   │   │   ├── items.ts          # Item ID, create + update schemas
-│   │   │   ├── collections.ts    # Collection ID, create schema
+│   │   │   ├── collections.ts    # Collection ID, create + update schemas
 │   │   │   └── uploads.ts        # Upload request + file name schemas
 │   │   ├── tags.ts               # Comma-separated text ↔ tag list
 │   │   ├── code-language.ts      # Language name → editor language for highlighting
@@ -224,6 +224,8 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 ### 5.2 Collections
 
 - Created in a **dialog** with a name and an optional description, opened with the "New Collection" button in the top bar.
+- The name and description can be edited in a dialog, and a collection can be deleted after a confirmation. Deleting a collection never deletes its items.
+- These actions are buttons on the collection's page and in the 3-dots menu on collection cards.
 - Hold items of any type. Items can be in **many** collections (join table `ItemCollection`).
 - Users can add/remove an item to/from multiple collections and see which collections an item belongs to. They are chosen in the "Collections" field of the New Item dialog and the drawer's edit mode.
 - Collection card left border color = the type it contains most of; empty collections use `defaultTypeId`.

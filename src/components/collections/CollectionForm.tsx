@@ -4,33 +4,48 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type TransitionStartFunction } from "react";
 import { toast } from "sonner";
 
-import { createCollection, type CreateCollectionFieldErrors } from "@/actions/collections";
+import {
+  createCollection,
+  updateCollection,
+  type CollectionFieldErrors,
+} from "@/actions/collections";
 import { FormField } from "@/components/auth/FormField";
 import { TextareaField } from "@/components/items/TextareaField";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
+import type { CollectionDetails } from "@/types/collections";
 
-interface NewCollectionFormProps {
+interface CollectionFormProps {
+  // The collection to edit. Without it, the form creates a new one.
+  collection?: CollectionDetails;
   pending: boolean;
   startTransition: TransitionStartFunction;
-  onCreated: () => void;
+  onSaved: () => void;
 }
 
 // The server validates the values.
-export function NewCollectionForm({ pending, startTransition, onCreated }: NewCollectionFormProps) {
+export function CollectionForm({
+  collection,
+  pending,
+  startTransition,
+  onSaved,
+}: CollectionFormProps) {
   const router = useRouter();
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [errors, setErrors] = useState<CreateCollectionFieldErrors>({});
+  const [name, setName] = useState(collection?.name ?? "");
+  const [description, setDescription] = useState(collection?.description ?? "");
+  const [errors, setErrors] = useState<CollectionFieldErrors>({});
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     startTransition(async () => {
       try {
-        const result = await createCollection({ name, description });
+        const input = { name, description };
+        const result = collection
+          ? await updateCollection(collection.id, input)
+          : await createCollection(input);
         if (result.success) {
-          toast.success("Collection created");
-          onCreated();
+          toast.success(collection ? "Collection saved" : "Collection created");
+          onSaved();
           router.refresh();
         } else {
           setErrors(result.fieldErrors ?? {});
@@ -38,7 +53,9 @@ export function NewCollectionForm({ pending, startTransition, onCreated }: NewCo
         }
       } catch {
         // The connection dropped, or the proxy redirected a signed-out user to the sign-in page.
-        toast.error("Could not create. Check your connection and that you're still signed in.");
+        toast.error(
+          `Could not ${collection ? "save" : "create"}. Check your connection and that you're still signed in.`,
+        );
       }
     });
   }
@@ -67,7 +84,13 @@ export function NewCollectionForm({ pending, startTransition, onCreated }: NewCo
           Cancel
         </DialogClose>
         <Button type="submit" disabled={pending || !name.trim()}>
-          {pending ? "Creating…" : "Create collection"}
+          {collection
+            ? pending
+              ? "Saving…"
+              : "Save changes"
+            : pending
+              ? "Creating…"
+              : "Create collection"}
         </Button>
       </DialogFooter>
     </form>

@@ -1,7 +1,7 @@
-import { Star } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { CollectionActionBar } from "@/components/collections/CollectionActionBar";
 import { ItemList } from "@/components/items/ItemList";
 import { getCollectionById } from "@/lib/db/collections";
 import { getItemsByCollection } from "@/lib/db/items";
@@ -34,21 +34,19 @@ export default async function CollectionPage({ params }: PageProps<"/collections
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 pb-10">
-      <header className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <h1 className="min-w-0 text-3xl font-semibold tracking-tight wrap-break-word">
+      <header className="flex items-start gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h1 className="text-3xl font-semibold tracking-tight wrap-break-word">
             {collection.name}
           </h1>
-          {collection.isFavorite && (
-            <Star className="size-5 shrink-0 fill-amber-400 text-amber-400" aria-label="Favorite" />
+          {collection.description && (
+            <p className="text-muted-foreground wrap-break-word">{collection.description}</p>
           )}
+          <p className="text-sm text-muted-foreground">
+            {items.length} {items.length === 1 ? "item" : "items"}
+          </p>
         </div>
-        {collection.description && (
-          <p className="text-muted-foreground wrap-break-word">{collection.description}</p>
-        )}
-        <p className="text-sm text-muted-foreground">
-          {items.length} {items.length === 1 ? "item" : "items"}
-        </p>
+        <CollectionActionBar collection={collection} />
       </header>
 
       <ItemList items={items} emptyMessage="No items in this collection yet." />
