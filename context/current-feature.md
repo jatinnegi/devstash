@@ -1,10 +1,26 @@
-# Current Feature
+# Current Feature: Pinned Items
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- `toggleItemPin` server action pins or unpins an item
+- The Pin button in the item drawer works (it is display only so far)
+- The change shows right away and goes back if saving fails
+- Toast on success and on error
+- Pinned items are at the top of the item listings and in the dashboard's pinned section
+
 ## Notes
+
+- Spec: `context/features/pinned-spec.md`
+- Follow the Favorite button pattern: `setItemFavorite` (action and query), `useFavorite`, `ItemDrawerContent`, `ItemActionBar`
+- Items only, not collections
+- The pin icon on `ItemCard` stays a static indicator, not a button
+- Already in place: `Item.isPinned` with its index (no migration needed), pinned first on `/items/[type]` and `/collections/[id]` (`getItemsPage`), the dashboard's pinned section (`getPinnedItems`)
+- Like favorites, the action should take the wanted state instead of flipping the saved one, so quick clicks can't end in the wrong state, and pinning shouldn't change `updatedAt`
+- Add unit tests for the new action
 
 ## History
 

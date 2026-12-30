@@ -138,7 +138,7 @@ devstash/
 │   ├── actions/                  # Server Actions (mutations)
 │   │   ├── auth.ts               # Sign in (credentials, GitHub), sign out, password reset
 │   │   ├── profile.ts            # Change password, delete account
-│   │   ├── items.ts              # Create, update, delete or favorite an item
+│   │   ├── items.ts              # Create, update, delete, favorite or pin an item
 │   │   ├── collections.ts        # Create, update, delete or favorite a collection
 │   │   ├── editor-preferences.ts # Save the code editor preferences
 │   │   └── tags.ts
@@ -273,7 +273,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 
 ### 5.5 Other features
 
-- Favorites (items and collections), pin items to top, recently used (`lastUsedAt`). Items are favorited with the star on their card or in the drawer, collections on their page or in the card's 3-dots menu. This doesn't change `updatedAt`, so the order of the lists stays the same. The star in the top bar opens `/favorites`, a compact list of all favorite items and collections, each with its own sort order (newest, oldest, name, and type for items)
+- Favorites (items and collections), pin items to top, recently used (`lastUsedAt`). Items are favorited with the star on their card or in the drawer, collections on their page or in the card's 3-dots menu. This doesn't change `updatedAt`, so the order of the lists stays the same. Items are pinned with the Pin button in the drawer (this doesn't change `updatedAt` either): pinned items come first on the type and collection pages and have their own section on the dashboard. The star in the top bar opens `/favorites`, a compact list of all favorite items and collections, each with its own sort order (newest, oldest, name, and type for items)
 - Import code from a file into a snippet
 - File/image upload (Pro)
 - Export as JSON / ZIP (Pro)

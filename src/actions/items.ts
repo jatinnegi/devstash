@@ -11,6 +11,7 @@ import {
   getItemKind,
   isFileSaved,
   setItemFavorite as setItemFavoriteInDb,
+  setItemPinned,
   updateItem as updateItemInDb,
   type ItemFileData,
 } from "@/lib/db/items";
@@ -21,6 +22,7 @@ import { deleteStoredFile, getStoredFileInfo } from "@/lib/r2";
 import {
   createItemSchema,
   isFavoriteSchema,
+  isPinnedSchema,
   itemIdSchema,
   updateItemSchema,
   type CreateItemInput,
@@ -44,6 +46,10 @@ export type UpdateItemResult =
 
 export type DeleteItemResult =
   | { success: true; data: { id: string } }
+  | { success: false; error: string };
+
+export type ToggleItemPinResult =
+  | { success: true; data: { isPinned: boolean } }
   | { success: false; error: string };
 
 const NOT_FOUND = {
@@ -267,4 +273,38 @@ export async function setItemFavorite(
   // Not `router.refresh()` in the browser, which is lost if the drawer closes while it loads.
   refresh();
   return { success: true, data: { isFavorite: parsed.data } };
+}
+
+// Takes the wanted state instead of flipping the saved one, so it always matches the button.
+export async function toggleItemPin(
+  itemId: string,
+  isPinned: boolean,
+): Promise<ToggleItemPinResult> {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) {
+    return { success: false, error: "You're signed out. Sign in again to change your pinned items." };
+  }
+
+  const parsedId = itemIdSchema.safeParse(itemId);
+  if (!parsedId.success) {
+    return NOT_FOUND;
+  }
+  const parsed = isPinnedSchema.safeParse(isPinned);
+  if (!parsed.success) {
+    return { success: false, error: "Could not change your pinned items. Please try again." };
+  }
+
+  try {
+    if (!(await setItemPinned(userId, parsedId.data, parsed.data))) {
+      return NOT_FOUND;
+    }
+  } catch (error) {
+    console.error("Changing the item's pin failed", error);
+    return { success: false, error: "Could not change your pinned items. Please try again." };
+  }
+
+  // Not `router.refresh()`, for the same reason as in `setItemFavorite`.
+  refresh();
+  return { success: true, data: { isPinned: parsed.data } };
 }

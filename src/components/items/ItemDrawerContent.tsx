@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { setItemFavorite } from "@/actions/items";
+import { setItemFavorite, toggleItemPin } from "@/actions/items";
 import { ItemActionBar } from "@/components/items/ItemActionBar";
 import { ItemDetails } from "@/components/items/ItemDetails";
 import { ItemDrawerHeader } from "@/components/items/ItemDrawerHeader";
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFavorite } from "@/hooks/useFavorite";
 import { useItemDetail } from "@/hooks/useItemDetail";
+import { useSavedToggle } from "@/hooks/useSavedToggle";
 import type { DashboardItem } from "@/types/dashboard";
 import type { ItemDetail } from "@/types/items";
 
@@ -33,6 +34,13 @@ export function ItemDrawerContent({ itemId, preview }: ItemDrawerContentProps) {
     isFavorite: (detail ?? preview)?.isFavorite ?? false,
     save: (next) => setItemFavorite(itemId, next),
     onSaved: (next) => patchItem({ isFavorite: next }),
+  });
+  const { value: isPinned, toggle: togglePin } = useSavedToggle({
+    value: (detail ?? preview)?.isPinned ?? false,
+    save: (next) => toggleItemPin(itemId, next),
+    onSaved: (next) => patchItem({ isPinned: next }),
+    toastId: "pin",
+    messages: { on: "Item pinned", off: "Item unpinned" },
   });
 
   function handleSaved(item: ItemDetail) {
@@ -89,6 +97,8 @@ export function ItemDrawerContent({ itemId, preview }: ItemDrawerContentProps) {
           item={detail ?? preview}
           isFavorite={isFavorite}
           onToggleFavorite={detail && toggleFavorite}
+          isPinned={isPinned}
+          onTogglePin={detail && togglePin}
           copyText={detail && getItemCopyText(detail)}
           downloadUrl={detail?.contentType === "FILE" ? getItemFileUrl(detail.id) : null}
           onEdit={detail && (() => setIsEditing(true))}
