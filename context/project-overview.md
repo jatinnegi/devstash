@@ -216,6 +216,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 - Snippets and commands use a code editor (Monaco) with syntax highlighting and an optional `language`, for both viewing and editing. Prompts and notes use a Markdown editor with Write and Preview tabs (GitHub Flavored Markdown, single line breaks are kept, raw HTML is not rendered); viewing shows only the preview.
 - Files and images are uploaded when the item is created and can't be replaced later. Images (PNG, JPG, GIF, WebP, SVG) up to 5 MB, files (PDF, TXT, MD, JSON, YAML, XML, CSV, TOML, INI) up to 10 MB; the rules are in `src/lib/file-types.ts`.
 - File item cards show an icon for the file's extension (`src/components/items/FileIcons.tsx`, generic file icon if unknown), the file size and a download button.
+- Cards of items with text or a URL have a copy button, which copies the same text as Copy in the drawer. The text is loaded on click, because the lists don't include content.
 - The Images page shows a gallery of 16:9 thumbnail cards (3 per row from 1280px) instead of the regular item cards; images on the dashboard keep the regular card.
 
 ### 5.2 Collections

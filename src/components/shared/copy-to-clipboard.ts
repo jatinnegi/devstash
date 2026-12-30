@@ -1,8 +1,14 @@
 import { toast } from "sonner";
 
-export async function copyToClipboard(text: string) {
+// Text that still has to load can be passed as a promise.
+export async function copyToClipboard(text: string | Promise<string>) {
   try {
-    await navigator.clipboard.writeText(text);
+    if (typeof text === "string") {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const blob = text.then((value) => new Blob([value], { type: "text/plain" }));
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
+    }
     toast.success("Copied to clipboard");
   } catch {
     toast.error("Couldn't copy to the clipboard");
