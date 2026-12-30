@@ -1,9 +1,8 @@
-import { TypeIcon } from "@/components/shared/TypeIcon";
+import { ItemIcon } from "@/components/items/ItemIcon";
 import { Badge } from "@/components/ui/badge";
 import { SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getItemTypeClasses, getItemTypeLabel } from "@/lib/item-types";
-import { cn } from "@/lib/utils";
+import { getItemTypeLabel } from "@/lib/item-types";
 import type { DashboardItem } from "@/types/dashboard";
 import type { ItemDetail } from "@/types/items";
 
@@ -17,14 +16,7 @@ export function ItemDrawerHeader({ item, detail }: ItemDrawerHeaderProps) {
   return (
     <div className="flex items-start gap-3 pr-8">
       {item ? (
-        <div
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-lg",
-            getItemTypeClasses(item.itemType?.name ?? "").iconBg,
-          )}
-        >
-          <TypeIcon icon={item.itemType?.icon ?? ""} className="size-4" color={item.itemType?.color} />
-        </div>
+        <ItemIcon itemType={item.itemType} fileName={item.fileName} />
       ) : (
         <Skeleton className="size-10 shrink-0 rounded-lg" />
       )}

@@ -6,13 +6,13 @@ import { getItemTypeClasses } from "@/lib/item-types";
 import { cn } from "@/lib/utils";
 import type { DashboardItemType } from "@/types/dashboard";
 
-interface ItemCardIconProps {
+interface ItemIconProps {
   itemType: DashboardItemType | null;
-  // Only for file items, which show the icon of their file type.
+  // Files show the icon of their file type; other items and unknown types show the type icon.
   fileName: string | null;
 }
 
-export function ItemCardIcon({ itemType, fileName }: ItemCardIconProps) {
+export function ItemIcon({ itemType, fileName }: ItemIconProps) {
   const fileTypeIcon = fileName ? getFileTypeIcon(fileName) : undefined;
   if (fileTypeIcon) {
     // Already has its own color and shape, so it fills the space of the tile below.
