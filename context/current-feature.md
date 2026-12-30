@@ -1,10 +1,27 @@
-# Current Feature
+# Current Feature: Reset Auth Forms on Leave
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Leaving an auth page and coming back always shows a fresh form: empty fields, no errors or messages, submit button enabled
+- Register: after a successful sign-up, the form no longer stays disabled on "Creating account…" with the password still filled in, and the "Check your email" notice is gone on the next visit
+- Forgot password: the "If an account exists…" confirmation is gone on the next visit, so another email can be requested without a reload
+- Sign in and reset password: typed values, errors and the resend verification button are cleared too
+- It works however the page is left: redirect after success, a link, or browser Back and Forward
+- While the user stays on the page nothing changes: a failed submit keeps its errors and values as it does today, and the confirmation messages stay visible
+
 ## Notes
+
+- From the 2026-12-30 code scan (finding 1). Register was reproduced on a production build with a faked API response; the other forms follow from reading the code.
+- Cause: with `cacheComponents`, Next.js keeps visited pages mounted but hidden, so React state and typed values survive. Effects are cleaned up when a page is hidden, which `PasswordInput` already uses to hide a revealed password.
+- Forms: `RegisterForm`, `ForgotPasswordForm`, `SignInForm`, `ResetPasswordForm` in `src/components/auth/`. Inputs are uncontrolled and three forms use `useActionState`, which can't be reset directly, so remounting the form (a changed `key`) through one shared solution fits better than clearing each state.
+- Edge case: leaving while a request is still running must not bring back old state, and a late register response must not redirect the user from the page they are on now.
+- Messages that come from the URL (`?reset=1`, `?verified=1`, `?error=…`) are not form state and stay as they are.
+- Not included: forms outside the auth pages (profile dialogs, New Item dialog, item drawer).
+- Components only: no server action, validation or database changes, so no new unit tests expected. Verify in the browser on a production build as well as the dev server.
 
 ## History
 

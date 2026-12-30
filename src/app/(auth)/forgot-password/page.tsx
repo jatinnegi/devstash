@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
+import { ResetOnLeave } from "@/components/auth/ResetOnLeave";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "Forgot password · DevStash" };
@@ -14,7 +15,9 @@ export default function ForgotPasswordPage() {
         <CardDescription>Enter your email and we&apos;ll send you a link to reset it.</CardDescription>
       </CardHeader>
       <CardContent>
-        <ForgotPasswordForm />
+        <ResetOnLeave>
+          <ForgotPasswordForm />
+        </ResetOnLeave>
       </CardContent>
       <CardFooter className="justify-center text-sm text-muted-foreground">
         Remembered it?&nbsp;

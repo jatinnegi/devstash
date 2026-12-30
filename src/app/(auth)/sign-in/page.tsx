@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { FormAlert } from "@/components/auth/FormAlert";
 import { GitHubSignInButton } from "@/components/auth/GitHubSignInButton";
+import { ResetOnLeave } from "@/components/auth/ResetOnLeave";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -50,7 +51,9 @@ async function SignInOptions({ searchParams }: Pick<PageProps<"/sign-in">, "sear
         or
         <Separator className="flex-1" />
       </div>
-      <SignInForm callbackUrl={callbackUrl} />
+      <ResetOnLeave>
+        <SignInForm callbackUrl={callbackUrl} />
+      </ResetOnLeave>
     </div>
   );
 }
