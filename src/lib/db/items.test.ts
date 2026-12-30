@@ -13,6 +13,7 @@ import {
   getPinnedItems,
   getRecentItems,
   isFileSaved,
+  setItemFavorite,
   updateItem,
 } from "@/lib/db/items";
 
@@ -27,6 +28,7 @@ vi.mock("@/lib/db", () => ({
       update: vi.fn(),
     },
     itemType: { findFirstOrThrow: vi.fn() },
+    $executeRaw: vi.fn(),
     $transaction: vi.fn(),
   },
 }));
@@ -380,5 +382,29 @@ describe("updateItem", () => {
     transaction.mockRejectedValue(new Error("database down"));
 
     await expect(updateItem("user1", "item1", DATA)).rejects.toThrow("database down");
+  });
+});
+
+describe("setItemFavorite", () => {
+  it.each([
+    [1, true],
+    [0, false],
+  ])("with %i of the user's own rows changed returns %s", async (count, expected) => {
+    vi.mocked(prisma.$executeRaw).mockResolvedValue(count);
+
+    expect(await setItemFavorite("user1", "item1", true)).toBe(expected);
+  });
+
+  it("only changes the favorite of the user's own row, not `updatedAt`", async () => {
+    vi.mocked(prisma.$executeRaw).mockResolvedValue(1);
+
+    await setItemFavorite("user1", "item1", false);
+
+    const [query, ...values] = vi.mocked(prisma.$executeRaw).mock.calls[0];
+    const sql = (query as TemplateStringsArray).join("?").replace(/\s+/g, " ").trim();
+    expect(sql).toBe(
+      'UPDATE "Item" SET "isFavorite" = ? WHERE "id" = ? AND "userId" = ?',
+    );
+    expect(values).toEqual([false, "item1", "user1"]);
   });
 });

@@ -1,10 +1,30 @@
-# Current Feature
+# Current Feature: Favorite Toggle
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- The Favorite button in the item drawer turns an item's favorite on and off
+- Item cards, including image cards and file cards, have a star button that does the same without opening the drawer
+- The Favorite button on a collection's page turns the collection's favorite on and off
+- "Favorite" in the 3-dots menu on collection cards does the same without opening the collection
+- The star changes right away, and goes back with an error toast if saving fails
+- After saving, the cards, drawer, dashboard stats and the sidebar's favorite collections all match without a reload
+- New server actions for items and collections check the session, validate the input with Zod and only change the user's own data, with unit tests
+
 ## Notes
+
+- From an inline description: "Add a favourite button to the drawer, collection page and cards to toggle."
+- The drawer, collection page and collection card menu already show a Favorite button that does nothing yet; item cards only show a star icon on favorites, which the new button replaces
+- `isFavorite` already exists on `Item` and `Collection`, so no migration
+- The actions take the wanted state (`isFavorite: true | false`) instead of flipping the saved one, so a double click or a second tab can't reverse it
+- Favoriting shouldn't change `updatedAt`: pinned items and collections are sorted by it, so they would jump to the front, and the drawer would show a new "Updated" date
+- The star button on a card must sit next to the card's link, not inside it, like the copy and download buttons
+- Accessible labels and `aria-pressed` on the buttons, usable by keyboard and at 375px, light and dark mode
+- Collection cards keep Favorite in the 3-dots menu, without a separate star button
+- Not included: the `/favorites` page, and Pin, which stays display only
 
 ## History
 

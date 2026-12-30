@@ -281,6 +281,20 @@ export async function updateItem(
   }
 }
 
+// Raw SQL, because Prisma would also set `updatedAt`, which the pinned items are sorted by.
+// False if the item doesn't exist or belongs to someone else.
+export async function setItemFavorite(
+  userId: string,
+  itemId: string,
+  isFavorite: boolean,
+): Promise<boolean> {
+  const count = await prisma.$executeRaw`
+    UPDATE "Item" SET "isFavorite" = ${isFavorite}
+    WHERE "id" = ${itemId} AND "userId" = ${userId}
+  `;
+  return count > 0;
+}
+
 // Returns the key of the deleted item's file, which is still in R2.
 // Null if the item doesn't exist or belongs to someone else.
 export async function deleteItem(

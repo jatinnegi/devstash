@@ -138,8 +138,8 @@ devstash/
 │   ├── actions/                  # Server Actions (mutations)
 │   │   ├── auth.ts               # Sign in (credentials, GitHub), sign out, password reset
 │   │   ├── profile.ts            # Change password, delete account
-│   │   ├── items.ts              # Create, update or delete an item
-│   │   ├── collections.ts        # Create, update or delete a collection
+│   │   ├── items.ts              # Create, update, delete or favorite an item
+│   │   ├── collections.ts        # Create, update, delete or favorite a collection
 │   │   ├── editor-preferences.ts # Save the code editor preferences
 │   │   └── tags.ts
 │   ├── components/
@@ -147,13 +147,13 @@ devstash/
 │   │   ├── auth/                 # SignInForm, RegisterForm, GitHubSignInButton, ResetOnLeave
 │   │   ├── layout/               # AppSidebar, Sidebar, TopBar, BrowserThemeColor
 │   │   ├── dashboard/            # StatsCards, CollectionCard, DashboardSection
-│   │   ├── items/                # ItemCard, ItemList, ImageCard, ImageGallery, ItemDrawer, ItemEditForm, NewItemDialog, FileUpload
+│   │   ├── items/                # ItemCard, ItemList, ImageCard, ImageGallery, FavoriteItemButton, ItemDrawer, ItemEditForm, NewItemDialog, FileUpload
 │   │   ├── collections/          # NewCollectionDialog, EditCollectionDialog, DeleteCollectionDialog, CollectionMenu, CollectionGrid, CollectionPicker, CollectionOptionsProvider
 │   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor, EditorPreferencesContext, Monaco themes
 │   │   ├── search/               # SearchBar (opens the command palette), SearchPalette, SearchResults, HighlightedText
 │   │   ├── profile/              # ProfileInfo, UsageStats
 │   │   ├── settings/             # ThemePicker, EditorPreferencesForm, ChangePasswordDialog, DeleteAccountDialog
-│   │   └── shared/               # AppLogo, UserAvatar, EmptyState, PageError, PageNavigation, PageSection, Skeletons, TypeIcon, UpgradeGate
+│   │   └── shared/               # AppLogo, UserAvatar, EmptyState, FavoriteStar, PageError, PageNavigation, PageSection, Skeletons, TypeIcon, UpgradeGate
 │   ├── lib/
 │   │   ├── db.ts                 # Prisma client singleton
 │   │   ├── db/                   # Queries (server-only), always scoped by userId
@@ -271,7 +271,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 
 ### 5.5 Other features
 
-- Favorites (items and collections), pin items to top, recently used (`lastUsedAt`)
+- Favorites (items and collections), pin items to top, recently used (`lastUsedAt`). Items are favorited with the star on their card or in the drawer, collections on their page or in the card's 3-dots menu. This doesn't change `updatedAt`, so the order of the lists stays the same
 - Import code from a file into a snippet
 - File/image upload (Pro)
 - Export as JSON / ZIP (Pro)

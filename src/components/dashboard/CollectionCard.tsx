@@ -1,9 +1,13 @@
+"use client";
+
 import { Star } from "lucide-react";
 import Link from "next/link";
 
+import { setCollectionFavorite } from "@/actions/collections";
 import { CollectionMenu } from "@/components/collections/CollectionMenu";
 import { TypeIcon } from "@/components/shared/TypeIcon";
 import { Card } from "@/components/ui/card";
+import { useFavorite } from "@/hooks/useFavorite";
 import { getItemTypeClasses } from "@/lib/item-types";
 import { cn } from "@/lib/utils";
 import type { DashboardCollection } from "@/types/dashboard";
@@ -14,6 +18,10 @@ interface CollectionCardProps {
 
 export function CollectionCard({ collection }: CollectionCardProps) {
   const typeClasses = getItemTypeClasses(collection.dominantType?.name ?? "");
+  const { isFavorite, toggleFavorite } = useFavorite({
+    isFavorite: collection.isFavorite,
+    save: (next) => setCollectionFavorite(collection.id, next),
+  });
 
   return (
     <div className="relative grid grid-cols-1">
@@ -27,7 +35,7 @@ export function CollectionCard({ collection }: CollectionCardProps) {
           {/* Leaves room for the menu button. */}
           <div className="flex items-center gap-1.5 pr-7">
             <h3 className="truncate font-medium">{collection.name}</h3>
-            {collection.isFavorite && (
+            {isFavorite && (
               <Star className="size-3.5 shrink-0 fill-amber-400 text-amber-400" aria-label="Favorite" />
             )}
           </div>
@@ -50,7 +58,12 @@ export function CollectionCard({ collection }: CollectionCardProps) {
       </Link>
       {/* Next to the card's link, not inside it: buttons can't be nested in a link, and this way
           a click never opens the collection. */}
-      <CollectionMenu collection={collection} className="absolute top-4 right-3" />
+      <CollectionMenu
+        collection={collection}
+        isFavorite={isFavorite}
+        onToggleFavorite={toggleFavorite}
+        className="absolute top-4 right-3"
+      />
     </div>
   );
 }

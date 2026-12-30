@@ -1,6 +1,7 @@
+import { refresh } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createItem, deleteItem, updateItem } from "@/actions/items";
+import { createItem, deleteItem, setItemFavorite, updateItem } from "@/actions/items";
 import { auth } from "@/auth";
 import { ownsCollections } from "@/lib/db/collections";
 import {
@@ -8,11 +9,13 @@ import {
   deleteItem as deleteItemInDb,
   getItemKind,
   isFileSaved,
+  setItemFavorite as setItemFavoriteInDb,
   updateItem as updateItemInDb,
 } from "@/lib/db/items";
 import { deleteStoredFile, getStoredFileInfo } from "@/lib/r2";
 import type { CreateItemInput } from "@/lib/validations/items";
 
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/r2", () => ({ deleteStoredFile: vi.fn(), getStoredFileInfo: vi.fn() }));
 vi.mock("@/lib/db/collections", () => ({ ownsCollections: vi.fn() }));
@@ -21,6 +24,7 @@ vi.mock("@/lib/db/items", () => ({
   deleteItem: vi.fn(),
   getItemKind: vi.fn(),
   isFileSaved: vi.fn(),
+  setItemFavorite: vi.fn(),
   updateItem: vi.fn(),
 }));
 
@@ -55,6 +59,7 @@ beforeEach(() => {
   vi.mocked(createItemInDb).mockResolvedValue(ITEM as never);
   vi.mocked(updateItemInDb).mockResolvedValue(ITEM as never);
   vi.mocked(deleteItemInDb).mockResolvedValue({ fileKey: null });
+  vi.mocked(setItemFavoriteInDb).mockResolvedValue(true);
 });
 
 describe("createItem", () => {
@@ -414,5 +419,49 @@ describe("deleteItem", () => {
       success: false,
       error: "Could not delete the item. Please try again.",
     });
+  });
+});
+
+describe("setItemFavorite", () => {
+  const FAILED = { success: false, error: "Could not change your favorites. Please try again." };
+
+  it.each([true, false])("saves %s for the signed-in user and refreshes the page", async (value) => {
+    expect(await setItemFavorite(ITEM_ID, value)).toEqual({ success: true, data: { isFavorite: value } });
+    expect(setItemFavoriteInDb).toHaveBeenCalledExactlyOnceWith(USER_ID, ITEM_ID, value);
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("rejects a signed-out user without touching the database", async () => {
+    mockSession(null);
+
+    expect(await setItemFavorite(ITEM_ID, true)).toEqual({
+      success: false,
+      error: "You're signed out. Sign in again to change your favorites.",
+    });
+    expect(setItemFavoriteInDb).not.toHaveBeenCalled();
+  });
+
+  it("rejects a malformed ID without touching the database", async () => {
+    expect(await setItemFavorite("../users", true)).toEqual(NOT_FOUND);
+    expect(setItemFavoriteInDb).not.toHaveBeenCalled();
+  });
+
+  it("rejects a value that isn't a boolean", async () => {
+    expect(await setItemFavorite(ITEM_ID, "yes" as never)).toEqual(FAILED);
+    expect(setItemFavoriteInDb).not.toHaveBeenCalled();
+  });
+
+  it("reports an item that doesn't exist or isn't the user's as not found", async () => {
+    vi.mocked(setItemFavoriteInDb).mockResolvedValue(false);
+
+    expect(await setItemFavorite(ITEM_ID, true)).toEqual(NOT_FOUND);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("returns an error when saving fails", async () => {
+    vi.mocked(setItemFavoriteInDb).mockRejectedValue(new Error("database down"));
+
+    expect(await setItemFavorite(ITEM_ID, true)).toEqual(FAILED);
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

@@ -53,5 +53,12 @@ export function useItemDetail(itemId: string) {
     setState({ status: "success", item });
   }
 
-  return { state, retry, setItem };
+  // Changes part of the loaded item, which may have been saved with other changes meanwhile.
+  function patchItem(changes: Partial<ItemDetail>) {
+    setState((prev) =>
+      prev.status === "success" ? { ...prev, item: { ...prev.item, ...changes } } : prev,
+    );
+  }
+
+  return { state, retry, setItem, patchItem };
 }

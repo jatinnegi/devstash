@@ -1,6 +1,7 @@
 import { Download } from "lucide-react";
 
 import { CopyItemButton } from "@/components/items/CopyItemButton";
+import { FavoriteItemButton } from "@/components/items/FavoriteItemButton";
 import { getItemFileUrl } from "@/components/items/item-file-url";
 import { ItemCardLink } from "@/components/items/ItemCardLink";
 import { ItemCardText } from "@/components/items/ItemCardText";
@@ -21,6 +22,9 @@ export function ItemCard({ item }: ItemCardProps) {
   const typeClasses = getItemTypeClasses(item.itemType?.name ?? "");
   // Images keep the regular card, so this is only set for file items.
   const fileName = item.itemType?.name === "file" ? item.fileName : null;
+  // Files and images have no text to copy.
+  const canCopy = item.fileName === null;
+  const hasSecondAction = canCopy || fileName !== null;
 
   return (
     <div className="relative grid grid-cols-1">
@@ -36,7 +40,12 @@ export function ItemCard({ item }: ItemCardProps) {
         </Card>
       </ItemCardLink>
       {/* Next to the card's link, not inside it: links and buttons can't be nested in a link, and
-          this way a click never opens the drawer. Sits in the empty space below the date. */}
+          this way a click never opens the drawer. They sit in the empty space below the date,
+          with the star on the right for images, which have no other button. */}
+      <FavoriteItemButton
+        item={item}
+        className={cn(ACTION_CLASSES, hasSecondAction && "right-10")}
+      />
       {fileName && (
         <a
           href={getItemFileUrl(item.id)}
@@ -51,8 +60,7 @@ export function ItemCard({ item }: ItemCardProps) {
           <Download />
         </a>
       )}
-      {/* Files and images have no text to copy. */}
-      {item.fileName === null && (
+      {canCopy && (
         <CopyItemButton itemId={item.id} title={item.title} className={ACTION_CLASSES} />
       )}
     </div>
