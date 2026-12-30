@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 
-interface ProfileSectionProps {
+interface PageSectionProps {
   title: string;
   description?: string;
   children: ReactNode;
 }
 
-export function ProfileSection({ title, description, children }: ProfileSectionProps) {
+export function PageSection({ title, description, children }: PageSectionProps) {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">

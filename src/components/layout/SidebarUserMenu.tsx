@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUpDown, LogOut, User } from "lucide-react";
+import { ChevronsUpDown, LogOut, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { useTransition } from "react";
 
@@ -55,6 +55,10 @@ export function SidebarUserMenu({ user, collapsed, onNavigate }: SidebarUserMenu
           <DropdownMenuItem render={<Link href="/profile" />} onClick={onNavigate}>
             <User />
             Profile
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/settings" />} onClick={onNavigate}>
+            <Settings />
+            Settings
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem

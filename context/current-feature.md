@@ -1,10 +1,24 @@
-# Current Feature
+# Current Feature: Settings Page
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- New `/settings` page in the `(app)` route group, with a loading skeleton
+- `/settings` is protected: signed-out visitors are redirected to `/sign-in` with a `callbackUrl`
+- "Settings" link in the user menu at the bottom of the sidebar, next to Profile and Sign out
+- The account actions move from `/profile` to `/settings`: change password and delete account
+- `/profile` keeps only the user's info and usage stats
+
 ## Notes
+
+- The request says "forgot password", but the profile page has a "Change password" action, so that is what moves. The forgot password flow stays on `/sign-in`
+- Behavior of both actions stays the same: change password only shows for accounts with a password, delete account still asks for confirmation
+- Protection is the same as on the other app pages: `src/proxy.ts` matcher plus `getCurrentUserId()` in the page
+- No changes expected to server actions, validation or the database
+- Update `context/project-overview.md` (file tree, routes): it currently plans theme, billing and export for `/profile`. Where those go later is not part of this feature
 
 ## History
 

@@ -118,7 +118,8 @@ devstash/
 │   │   │   ├── collections/[id]/page.tsx
 │   │   │   ├── favorites/page.tsx
 │   │   │   ├── search/page.tsx
-│   │   │   └── profile/page.tsx             # Profile, theme, billing, export
+│   │   │   ├── profile/page.tsx             # Profile, theme, billing, export
+│   │   │   └── settings/page.tsx            # Change password, delete account
 │   │   ├── api/
 │   │   │   ├── auth/[...nextauth]/route.ts
 │   │   │   ├── auth/register/route.ts       # Email/password registration (sends verification email)
@@ -148,8 +149,9 @@ devstash/
 │   │   ├── collections/          # NewCollectionDialog, EditCollectionDialog, DeleteCollectionDialog, CollectionMenu, CollectionGrid, CollectionPicker, CollectionOptionsProvider
 │   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor
 │   │   ├── search/               # SearchBar (opens the command palette), SearchPalette, SearchResults, HighlightedText
-│   │   ├── profile/              # ProfileInfo, UsageStats, ChangePasswordDialog, DeleteAccountDialog
-│   │   └── shared/               # AppLogo, UserAvatar, EmptyState, PageError, PageNavigation, Skeletons, TypeIcon, UpgradeGate
+│   │   ├── profile/              # ProfileInfo, UsageStats
+│   │   ├── settings/             # ChangePasswordDialog, DeleteAccountDialog
+│   │   └── shared/               # AppLogo, UserAvatar, EmptyState, PageError, PageNavigation, PageSection, Skeletons, TypeIcon, UpgradeGate
 │   ├── lib/
 │   │   ├── db.ts                 # Prisma client singleton
 │   │   ├── db/                   # Queries (server-only), always scoped by userId
@@ -564,6 +566,7 @@ export const SYSTEM_ITEM_TYPES = [
 | `/favorites`                        | Favorited items and collections       |
 | `/search?q=`                        | Search results                        |
 | `/profile`                          | Profile, theme, billing, export       |
+| `/settings`                         | Change password, delete account       |
 | `?item=<id>`                        | Opens the item drawer on any app page |
 
 ---

@@ -24,11 +24,6 @@ export default function ProfileLoading() {
           ))}
         </div>
       </section>
-
-      <section className="flex flex-col gap-4">
-        <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-20 rounded-xl" />
-      </section>
     </div>
   );
 }
