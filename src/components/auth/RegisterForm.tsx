@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import * as z from "zod";
 
@@ -33,6 +33,15 @@ export function RegisterForm() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [registered, setRegistered] = useState<Registered | null>(null);
+  const isOnPage = useRef(false);
+
+  // False once the user has left, even if the request is still running.
+  useLayoutEffect(() => {
+    isOnPage.current = true;
+    return () => {
+      isOnPage.current = false;
+    };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,7 +66,10 @@ export function RegisterForm() {
       const body = (await response.json().catch(() => null)) as RegisterResponse | null;
       if (response.ok && body?.data?.verificationRequired === false) {
         toast.success("Account created", { description: "Sign in to continue." });
-        router.push("/sign-in");
+        // Don't pull the user away from a page they opened in the meantime.
+        if (isOnPage.current) {
+          router.push("/sign-in");
+        }
         return;
       }
       if (response.ok) {

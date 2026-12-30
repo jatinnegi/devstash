@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { RegisterForm } from "@/components/auth/RegisterForm";
+import { ResetOnLeave } from "@/components/auth/ResetOnLeave";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "Register · DevStash" };
@@ -14,7 +15,9 @@ export default function RegisterPage() {
         <CardDescription>Keep your snippets, prompts and commands in one place.</CardDescription>
       </CardHeader>
       <CardContent>
-        <RegisterForm />
+        <ResetOnLeave>
+          <RegisterForm />
+        </ResetOnLeave>
       </CardContent>
       <CardFooter className="justify-center text-sm text-muted-foreground">
         Already have an account?&nbsp;

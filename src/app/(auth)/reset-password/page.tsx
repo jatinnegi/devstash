@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ResetLinkError } from "@/components/auth/ResetLinkError";
+import { ResetOnLeave } from "@/components/auth/ResetOnLeave";
 import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,7 +27,11 @@ async function ResetPasswordContent({ searchParams }: Pick<PageProps<"/reset-pas
   if (status !== "valid") {
     return <ResetLinkError status={status} />;
   }
-  return <ResetPasswordForm token={parsed.data} />;
+  return (
+    <ResetOnLeave>
+      <ResetPasswordForm token={parsed.data} />
+    </ResetOnLeave>
+  );
 }
 
 function ResetPasswordSkeleton() {

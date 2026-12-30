@@ -135,7 +135,7 @@ devstash/
 │   │   └── tags.ts
 │   ├── components/
 │   │   ├── ui/                   # shadcn/ui primitives (generated)
-│   │   ├── auth/                 # SignInForm, RegisterForm, GitHubSignInButton
+│   │   ├── auth/                 # SignInForm, RegisterForm, GitHubSignInButton, ResetOnLeave
 │   │   ├── layout/               # AppSidebar, Sidebar, TopBar, ThemeToggle
 │   │   ├── dashboard/            # StatsCards, CollectionCard, DashboardSection
 │   │   ├── items/                # ItemCard, ItemList, ImageCard, ImageGallery, ItemDrawer, ItemEditForm, NewItemDialog, FileUpload
