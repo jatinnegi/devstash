@@ -13,7 +13,7 @@ interface SkeletonCardsProps {
   isGallery?: boolean;
 }
 
-function SkeletonCards({ isGallery = false }: SkeletonCardsProps) {
+export function SkeletonCards({ isGallery = false }: SkeletonCardsProps) {
   return (
     <div className={isGallery ? IMAGE_GRID_CLASSES : ITEM_GRID_CLASSES}>
       {Array.from({ length: CARD_COUNT }, (_, i) => (

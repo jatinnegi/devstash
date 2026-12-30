@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import * as z from "zod";
 
-import { createCollectionSchema } from "@/lib/validations/collections";
+import { collectionIdSchema, createCollectionSchema } from "@/lib/validations/collections";
+
+describe("collectionIdSchema", () => {
+  it("accepts a cuid", () => {
+    expect(collectionIdSchema.safeParse("cmj3x1a2b0000abcd1234efgh").success).toBe(true);
+  });
+
+  it.each(["", "a".repeat(65), "../users", "a\u0000b", "a%00b"])("rejects %j", (id) => {
+    expect(collectionIdSchema.safeParse(id).success).toBe(false);
+  });
+});
 
 describe("createCollectionSchema", () => {
   it("trims the name and description", () => {

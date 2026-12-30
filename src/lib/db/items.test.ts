@@ -8,6 +8,7 @@ import {
   getItemById,
   getItemFile,
   getItemKind,
+  getItemsByCollection,
   getItemsByType,
   getPinnedItems,
   getRecentItems,
@@ -96,6 +97,11 @@ describe("item card lists", () => {
     ["getPinnedItems", () => getPinnedItems("user1"), { isPinned: true }],
     ["getRecentItems", () => getRecentItems("user1"), {}],
     ["getItemsByType", () => getItemsByType("user1", "type1"), { itemTypeId: "type1" }],
+    [
+      "getItemsByCollection",
+      () => getItemsByCollection("user1", "col1"),
+      { collections: { some: { collectionId: "col1" } } },
+    ],
   ])("%s returns the user's own items with their file name and size", async (_name, load, where) => {
     const file = { fileName: "Report.pdf", fileSize: 2048 };
     findMany.mockResolvedValue([{ ...ITEM_ROW, ...file }] as never);

@@ -169,7 +169,7 @@ devstash/
 │   │   ├── validations/          # Zod schemas
 │   │   │   ├── auth.ts           # Sign-in + registration schemas
 │   │   │   ├── items.ts          # Item ID, create + update schemas
-│   │   │   ├── collections.ts    # Create schema
+│   │   │   ├── collections.ts    # Collection ID, create schema
 │   │   │   └── uploads.ts        # Upload request + file name schemas
 │   │   ├── tags.ts               # Comma-separated text ↔ tag list
 │   │   ├── code-language.ts      # Language name → editor language for highlighting

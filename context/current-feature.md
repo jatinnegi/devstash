@@ -1,10 +1,28 @@
-# Current Feature
+# Current Feature: Collections Pages
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- `/collections` page shows all of the user's collections, using the existing `CollectionCard`
+- `/collections/[id]` page shows the collection's name, description and item count, and the items in it, using the existing item cards
+- "View all collections" in the sidebar links to `/collections`
+- Every collection card links to its own `/collections/[id]` page
+- Both pages have a loading skeleton and an empty state; an unknown ID or another user's collection shows a not-found page inside the app shell
+- Both pages require sign-in, and all queries are scoped by `userId`
+
 ## Notes
+
+- The links already exist (`SidebarCollections`, `CollectionCard`, "View all" on the dashboard) but lead to a 404, because the pages don't exist yet; check that they work once the pages are there
+- `src/proxy.ts` needs `/collections/:path*` in its matcher
+- Reuse the patterns of `/items/[type]`: page header, `loading.tsx`, `not-found.tsx`, `ItemList`, grid classes, and pinned items first, then newest
+- New reads go in `src/lib/db/collections.ts` and `src/lib/db/items.ts`, with unit tests; `getRecentCollections` already returns the data the cards need, but only for 6 collections
+- Collections can hold items of any type, so images use the regular `ItemCard` as on the dashboard, not the gallery card
+- Collection cards say "1 items" (known issue); fix it here, because the new page shows the same card
+- Out of scope: editing, deleting or favoriting collections, removing items from the collection page, paging
+- No migration needed
 
 ## History
 

@@ -1,6 +1,8 @@
 import * as z from "zod";
 
-import { optionalText } from "@/lib/validations/items";
+import { ID_PATTERN, optionalText } from "@/lib/validations/items";
+
+export const collectionIdSchema = z.string().regex(ID_PATTERN);
 
 export const createCollectionSchema = z.object({
   name: z.string().trim().min(1, { error: "Name is required" }),

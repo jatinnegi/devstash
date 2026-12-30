@@ -1,6 +1,6 @@
 import { Clock, Pin } from "lucide-react";
 
-import { CollectionCard } from "@/components/dashboard/CollectionCard";
+import { CollectionGrid } from "@/components/collections/CollectionGrid";
 import { DashboardSection } from "@/components/dashboard/DashboardSection";
 import { StatsCards } from "@/components/dashboard/StatsCards";
 import { ItemCard } from "@/components/items/ItemCard";
@@ -31,15 +31,7 @@ export default async function DashboardPage() {
       <StatsCards stats={stats} />
 
       <DashboardSection title="Recent collections" viewAllHref="/collections">
-        {recentCollections.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {recentCollections.map((collection) => (
-              <CollectionCard key={collection.id} collection={collection} />
-            ))}
-          </div>
-        ) : (
-          <EmptyState message="No collections yet." />
-        )}
+        <CollectionGrid collections={recentCollections} />
       </DashboardSection>
 
       {pinnedItems.length > 0 && (
