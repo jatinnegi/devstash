@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 import { ChangePasswordDialog } from "@/components/settings/ChangePasswordDialog";
 import { DeleteAccountDialog } from "@/components/settings/DeleteAccountDialog";
+import { EditorPreferencesForm } from "@/components/settings/EditorPreferencesForm";
 import { ThemePicker } from "@/components/settings/ThemePicker";
 import { PageSection } from "@/components/shared/PageSection";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentUserId, getProfileUser } from "@/lib/db/user";
 
 export const metadata: Metadata = { title: "Settings · DevStash" };
@@ -27,6 +30,15 @@ export default async function SettingsPage() {
 
       <PageSection title="Theme" description="Choose how DevStash looks on this device.">
         <ThemePicker />
+      </PageSection>
+
+      <PageSection
+        title="Editor"
+        description="How code is shown in snippets and commands. Changes are saved to your account."
+      >
+        <Suspense fallback={<Skeleton className="h-88 rounded-xl" />}>
+          <EditorPreferencesForm />
+        </Suspense>
       </PageSection>
 
       {user.hasPassword && (

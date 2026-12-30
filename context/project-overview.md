@@ -120,7 +120,7 @@ devstash/
 │   │   │   ├── favorites/page.tsx
 │   │   │   ├── search/page.tsx
 │   │   │   ├── profile/page.tsx             # Profile, billing, export
-│   │   │   └── settings/page.tsx            # Theme, change password, delete account
+│   │   │   └── settings/page.tsx            # Theme, editor preferences, change password, delete account
 │   │   ├── api/
 │   │   │   ├── auth/[...nextauth]/route.ts
 │   │   │   ├── auth/register/route.ts       # Email/password registration (sends verification email)
@@ -140,6 +140,7 @@ devstash/
 │   │   ├── profile.ts            # Change password, delete account
 │   │   ├── items.ts              # Create, update or delete an item
 │   │   ├── collections.ts        # Create, update or delete a collection
+│   │   ├── editor-preferences.ts # Save the code editor preferences
 │   │   └── tags.ts
 │   ├── components/
 │   │   ├── ui/                   # shadcn/ui primitives (generated)
@@ -148,10 +149,10 @@ devstash/
 │   │   ├── dashboard/            # StatsCards, CollectionCard, DashboardSection
 │   │   ├── items/                # ItemCard, ItemList, ImageCard, ImageGallery, ItemDrawer, ItemEditForm, NewItemDialog, FileUpload
 │   │   ├── collections/          # NewCollectionDialog, EditCollectionDialog, DeleteCollectionDialog, CollectionMenu, CollectionGrid, CollectionPicker, CollectionOptionsProvider
-│   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor
+│   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor, EditorPreferencesContext, Monaco themes
 │   │   ├── search/               # SearchBar (opens the command palette), SearchPalette, SearchResults, HighlightedText
 │   │   ├── profile/              # ProfileInfo, UsageStats
-│   │   ├── settings/             # ThemePicker, ChangePasswordDialog, DeleteAccountDialog
+│   │   ├── settings/             # ThemePicker, EditorPreferencesForm, ChangePasswordDialog, DeleteAccountDialog
 │   │   └── shared/               # AppLogo, UserAvatar, EmptyState, PageError, PageNavigation, PageSection, Skeletons, TypeIcon, UpgradeGate
 │   ├── lib/
 │   │   ├── db.ts                 # Prisma client singleton
@@ -160,7 +161,7 @@ devstash/
 │   │   │   ├── collections.ts
 │   │   │   ├── collection-types.ts  # Item types per collection, dominant type
 │   │   │   ├── search.ts         # Items for the command palette
-│   │   │   └── user.ts           # getCurrentUserId()
+│   │   │   └── user.ts           # getCurrentUserId(), profile details, editor preferences
 │   │   ├── email.ts              # Resend client + transactional emails
 │   │   ├── auth-tokens.ts        # Shared link-token helpers (hash, APP_URL, reset prefix)
 │   │   ├── email-verification.ts # Verification tokens (hashed, 24h) + verify
@@ -178,11 +179,13 @@ devstash/
 │   │   │   ├── auth.ts           # Sign-in + registration schemas
 │   │   │   ├── items.ts          # Item ID, create + update schemas
 │   │   │   ├── collections.ts    # Collection ID, create + update schemas
+│   │   │   ├── editor-preferences.ts # Schema + reading the saved JSON
 │   │   │   └── uploads.ts        # Upload request + file name schemas
 │   │   ├── search.ts             # Search, ranking and highlights for the command palette (client)
 │   │   ├── fuzzy-match.ts        # Fuzzy match of a word: score + matched letters
 │   │   ├── pagination.ts         # Page sizes, page number from the URL, loading one page
 │   │   ├── tags.ts               # Comma-separated text ↔ tag list
+│   │   ├── editor-preferences.ts # Code editor options, defaults and themes
 │   │   ├── code-language.ts      # Language name → editor language for highlighting
 │   │   └── utils.ts              # cn() and small helpers
 │   ├── hooks/                    # Client hooks
@@ -273,6 +276,7 @@ Every item has one type. System types are seeded, fixed and cannot be edited or 
 - File/image upload (Pro)
 - Export as JSON / ZIP (Pro)
 - Light and dark mode, defaulting to the system preference; manual choice (light / dark / system) on the settings page, saved in the browser
+- Code editor preferences on the settings page: theme, font size, tab size, word wrap and minimap; every change is saved to the account right away. The tab size applies to new code and tab characters, code indented with spaces keeps its indentation
 
 ### 5.6 AI features (Pro only, `gpt-5-nano`)
 
@@ -320,6 +324,8 @@ model User {
   isPro                Boolean @default(false)
   stripeCustomerId     String? @unique
   stripeSubscriptionId String? @unique
+
+  editorPreferences Json? // null until the user changes one (src/lib/editor-preferences.ts)
 
   accounts    Account[]
   sessions    Session[]
@@ -567,7 +573,7 @@ export const SYSTEM_ITEM_TYPES = [
 | `/favorites`                        | Favorited items and collections       |
 | `/search?q=`                        | Search results                        |
 | `/profile`                          | Profile, billing, export              |
-| `/settings`                         | Theme, change password, delete account |
+| `/settings`                         | Theme, editor preferences, change password, delete account |
 | `?item=<id>`                        | Opens the item drawer on any app page |
 
 ---
@@ -605,7 +611,7 @@ All limit checks happen **server-side** through `src/lib/plan.ts`.
 
 ## 9. UI / UX
 
-**Style:** modern, minimal, developer-focused (references: Notion, Linear, Raycast). Light and dark mode, following the system preference unless the user chooses one in the settings. Clean typography, generous whitespace, subtle borders/shadows. Code is shown and edited in Monaco Editor, with a light and a dark theme that follow the app's theme.
+**Style:** modern, minimal, developer-focused (references: Notion, Linear, Raycast). Light and dark mode, following the system preference unless the user chooses one in the settings. Clean typography, generous whitespace, subtle borders/shadows. Code is shown and edited in Monaco Editor, with a light and a dark theme that follow the app's theme unless the user chooses an editor theme (VS, GitHub or Solarized, light or dark) in the settings.
 
 **Screenshots:** refer to the screenshots below as a base for the dashboard UI. It does not have to be an exact. Use it as a refernce.
 

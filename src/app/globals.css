@@ -53,7 +53,9 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
+/* The classes also work on a part of the page, such as a code editor with its own theme. */
+:root,
+.light {
     color-scheme: light;
     --background: oklch(0.985 0 0);
     --foreground: oklch(0.145 0 0);
@@ -124,6 +126,44 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* The frame of a code editor with one of these themes, on top of `.light` or `.dark`. The colors of
+   the code are in `monaco-themes.ts`. */
+[data-editor-theme="github-light"] {
+    --card: #ffffff;
+    --card-foreground: #1f2328;
+    --foreground: #1f2328;
+    --muted: #f6f8fa;
+    --muted-foreground: #59636e;
+    --border: #d1d9e0;
+}
+
+[data-editor-theme="github-dark"] {
+    --card: #0d1117;
+    --card-foreground: #e6edf3;
+    --foreground: #e6edf3;
+    --muted: #161b22;
+    --muted-foreground: #8b949e;
+    --border: #30363d;
+}
+
+[data-editor-theme="solarized-light"] {
+    --card: #fdf6e3;
+    --card-foreground: #657b83;
+    --foreground: #586e75;
+    --muted: #eee8d5;
+    --muted-foreground: #657b83;
+    --border: #e0d8c0;
+}
+
+[data-editor-theme="solarized-dark"] {
+    --card: #002b36;
+    --card-foreground: #839496;
+    --foreground: #93a1a1;
+    --muted: #073642;
+    --muted-foreground: #93a1a1;
+    --border: #0d4250;
 }
 
 @layer base {

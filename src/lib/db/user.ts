@@ -6,6 +6,8 @@ import { cache } from "react";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
+import type { EditorPreferences } from "@/lib/editor-preferences";
+import { parseSavedEditorPreferences } from "@/lib/validations/editor-preferences";
 import type { ProfileUser } from "@/types/profile";
 
 // Resolves the signed-in user once per request.
@@ -35,6 +37,15 @@ export async function hasActiveSession(): Promise<boolean> {
 
 export async function getUserPlan(userId: string): Promise<{ isPro: boolean }> {
   return prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { isPro: true } });
+}
+
+// The defaults if the user hasn't changed anything.
+export async function getEditorPreferences(userId: string): Promise<EditorPreferences> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { editorPreferences: true },
+  });
+  return parseSavedEditorPreferences(user?.editorPreferences);
 }
 
 // Account details for the profile and settings pages; null if the user was deleted since signing in.

@@ -1,10 +1,32 @@
-# Current Feature
+# Current Feature: Editor Preferences Settings
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Add an editor preferences section to `/settings`:
+  - Font size dropdown: 12, 13, 14, 16, 18, 20 (default: 12)
+  - Tab size dropdown: 2, 4, 8 (default: 2)
+  - Word wrap toggle (default: on)
+  - Minimap toggle (default: off)
+  - Theme dropdown: Auto (default: `vs` in light mode, `vs-dark` in dark mode), `vs`, `vs-dark`, `github-light`, `github-dark`, `solarized-light`, `solarized-dark`
+- Save automatically on change (no save button), with a success toast
+- Store the preferences in a JSON column `editorPreferences` on the `User` model, added with a migration (never `db push`)
+- Create a server action that updates the preferences
+- Create an `EditorPreferencesContext` for client components
+- Apply the preferences to the Monaco editor
+
 ## Notes
+
+- Spec: `context/features/editor-settings-spec.md`
+- Auto (not in the spec, added on request) follows the app's light or dark mode, as the editor does now. A chosen theme is used in both modes.
+- `vs` and `vs-dark` are the current `devstash-light` and `devstash-dark` themes, which are built on them. The GitHub and Solarized themes aren't built into Monaco and must be defined in `src/components/editor/monaco.ts`.
+- The current themes have a transparent background, so the editor shows its frame. A theme that doesn't match the app's mode needs its own background, including the frame and header in `CodeEditor`.
+- `EDITOR_OPTIONS` in `src/components/editor/MonacoEditor.tsx` has a fixed `lineHeight` of 20, which has to scale with the font size.
+- Update `context/project-overview.md` (§4, §6, §7, §9) for the new column, files and settings.
+- Unit tests for the server action and the validation schema.
 
 ## History
 

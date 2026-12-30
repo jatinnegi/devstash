@@ -1,12 +1,29 @@
 "use client";
 
 import { Copy } from "lucide-react";
-import { useEffect, useState, type ComponentType } from "react";
+import { Suspense, useEffect, useState, type ComponentType } from "react";
 
+import { useEditorPreferences } from "@/components/editor/EditorPreferencesContext";
 import type { MonacoEditorProps } from "@/components/editor/MonacoEditor";
 import { copyToClipboard } from "@/components/shared/copy-to-clipboard";
 import { Button } from "@/components/ui/button";
+import {
+  DEFAULT_EDITOR_PREFERENCES,
+  getEditorThemeMode,
+  type EditorFontSize,
+  type EditorPreferences,
+} from "@/lib/editor-preferences";
 import { cn } from "@/lib/utils";
+
+// For the text shown while Monaco loads.
+const FONT_SIZE_CLASSES: Record<EditorFontSize, string> = {
+  12: "text-xs",
+  13: "text-[13px]",
+  14: "text-sm",
+  16: "text-base",
+  18: "text-lg",
+  20: "text-xl",
+};
 
 interface CodeEditorProps {
   value: string;
@@ -21,7 +38,32 @@ interface CodeEditorProps {
 }
 
 // Code in a macOS-style window, for viewing and editing. As tall as the code, up to 400px.
-export function CodeEditor({
+export function CodeEditor(props: CodeEditorProps) {
+  return (
+    <Suspense
+      fallback={
+        <CodeWindow {...props} preferences={DEFAULT_EDITOR_PREFERENCES} Editor={null} failed={false} />
+      }
+    >
+      <PreferredCodeEditor {...props} />
+    </Suspense>
+  );
+}
+
+// Suspends until the user's preferences have loaded.
+function PreferredCodeEditor(props: CodeEditorProps) {
+  const { preferences } = useEditorPreferences();
+  return <CodeWindow {...props} preferences={preferences} {...useMonacoEditor()} />;
+}
+
+interface CodeWindowProps extends CodeEditorProps {
+  preferences: EditorPreferences;
+  // Null until Monaco has loaded.
+  Editor: ComponentType<MonacoEditorProps> | null;
+  failed: boolean;
+}
+
+function CodeWindow({
   value,
   language,
   label,
@@ -29,8 +71,10 @@ export function CodeEditor({
   disabled = false,
   invalid = false,
   describedBy,
-}: CodeEditorProps) {
-  const { Editor, failed } = useMonacoEditor();
+  preferences,
+  Editor,
+  failed,
+}: CodeWindowProps) {
   const readOnly = !onChange || disabled;
 
   return (
@@ -38,8 +82,11 @@ export function CodeEditor({
       role="group"
       aria-label={label}
       aria-describedby={describedBy}
+      // The frame has the colors of the chosen theme (see globals.css).
+      data-editor-theme={preferences.theme}
       className={cn(
-        "flex max-h-100 min-w-0 flex-col overflow-hidden rounded-lg border bg-card transition-colors",
+        getEditorThemeMode(preferences.theme),
+        "flex max-h-100 min-w-0 flex-col overflow-hidden rounded-lg border bg-card text-card-foreground transition-colors",
         onChange && "min-h-48 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50",
         invalid && "border-destructive ring-3 ring-destructive/20",
         disabled && "opacity-50",
@@ -52,6 +99,7 @@ export function CodeEditor({
           language={language}
           label={label}
           readOnly={readOnly}
+          preferences={preferences}
           onChange={onChange}
         />
       ) : (
@@ -61,9 +109,14 @@ export function CodeEditor({
           value={value}
           readOnly={readOnly || !failed}
           onChange={(event) => onChange?.(event.target.value)}
-          wrap="off"
+          wrap={preferences.wordWrap ? "soft" : "off"}
           spellCheck={false}
-          className="field-sizing-content min-h-0 grow resize-none bg-transparent py-3 pr-3 pl-12 font-mono text-xs leading-5 outline-none"
+          className={cn(
+            "field-sizing-content min-h-0 grow resize-none bg-transparent py-3 pr-3 pl-12 font-mono outline-none",
+            FONT_SIZE_CLASSES[preferences.fontSize],
+            // The same as in Monaco.
+            "leading-[calc(5/3)]",
+          )}
         />
       )}
     </div>
