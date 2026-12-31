@@ -133,7 +133,6 @@ devstash/
 │   │   │   ├── ai/[action]/route.ts         # tag | summary | explain | optimize
 │   │   │   ├── export/route.ts              # JSON / ZIP export
 │   │   │   └── webhooks/stripe/route.ts
-│   │   ├── page.tsx              # Placeholder home page, until (marketing)/page.tsx replaces it
 │   │   ├── globals.css           # Tailwind v4 + theme tokens
 │   │   ├── error.tsx             # Error page; (app) and (auth) have their own
 │   │   └── layout.tsx            # Root layout, theme provider, toaster
@@ -153,6 +152,7 @@ devstash/
 │   │   ├── collections/          # NewCollectionDialog, EditCollectionDialog, DeleteCollectionDialog, CollectionMenu, CollectionGrid, CollectionPicker, CollectionOptionsProvider
 │   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor, EditorPreferencesContext, Monaco themes
 │   │   ├── favorites/            # FavoriteItems, FavoriteCollections, FavoritesSection, FavoriteRow
+│   │   ├── marketing/            # Landing page: one component per section (Hero, Features, …), MarketingNav, ChaosIcons, PricingPlans, Reveal
 │   │   ├── search/               # SearchBar (opens the command palette), SearchPalette, SearchResults, HighlightedText
 │   │   ├── profile/              # ProfileInfo, UsageStats
 │   │   ├── settings/             # ThemePicker, EditorPreferencesForm, ChangePasswordDialog, DeleteAccountDialog

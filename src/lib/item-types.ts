@@ -95,6 +95,10 @@ export function getItemTypeSortIndex(typeName: string): number {
   return index === -1 ? ITEM_TYPE_DISPLAY_ORDER.length : index;
 }
 
+export const SORTED_SYSTEM_ITEM_TYPES: readonly SystemItemType[] = [...SYSTEM_ITEM_TYPES].sort(
+  (a, b) => getItemTypeSortIndex(a.name) - getItemTypeSortIndex(b.name),
+);
+
 // Display name of a type, from its slug or name: "snippets" → "Snippets", "snippet" → "Snippet".
 export function getItemTypeLabel(slugOrName: string): string {
   return slugOrName.charAt(0).toUpperCase() + slugOrName.slice(1);
@@ -148,23 +152,83 @@ export function getItemTypeIcon(iconName: string): LucideIcon {
 
 export interface ItemTypeClasses {
   border: string;
+  borderTop: string;
   iconBg: string;
+  // A light background for larger areas.
+  tint: string;
+  // The full color with readable text on it. The shadow color needs a shadow size to show.
+  tile: string;
+  // Readable as text in light and dark mode, unlike the exact color.
+  text: string;
 }
 
 // Static class strings so Tailwind can detect them at build time.
 const ITEM_TYPE_CLASSES: Record<string, ItemTypeClasses> = {
-  snippet: { border: "border-l-[#3b82f6]", iconBg: "bg-[#3b82f6]/10" },
-  prompt: { border: "border-l-[#8b5cf6]", iconBg: "bg-[#8b5cf6]/10" },
-  command: { border: "border-l-[#f97316]", iconBg: "bg-[#f97316]/10" },
-  note: { border: "border-l-[#fde047]", iconBg: "bg-[#fde047]/10" },
-  link: { border: "border-l-[#10b981]", iconBg: "bg-[#10b981]/10" },
-  file: { border: "border-l-[#6b7280]", iconBg: "bg-[#6b7280]/10" },
-  image: { border: "border-l-[#ec4899]", iconBg: "bg-[#ec4899]/10" },
+  snippet: {
+    border: "border-l-[#3b82f6]",
+    borderTop: "border-t-[#3b82f6]",
+    iconBg: "bg-[#3b82f6]/10",
+    tint: "bg-[#3b82f6]/17",
+    tile: "bg-[#3b82f6] text-white shadow-[#3b82f6]/50",
+    text: "text-blue-600 dark:text-blue-400",
+  },
+  prompt: {
+    border: "border-l-[#8b5cf6]",
+    borderTop: "border-t-[#8b5cf6]",
+    iconBg: "bg-[#8b5cf6]/10",
+    tint: "bg-[#8b5cf6]/17",
+    tile: "bg-[#8b5cf6] text-white shadow-[#8b5cf6]/50",
+    text: "text-violet-600 dark:text-violet-400",
+  },
+  command: {
+    border: "border-l-[#f97316]",
+    borderTop: "border-t-[#f97316]",
+    iconBg: "bg-[#f97316]/10",
+    tint: "bg-[#f97316]/17",
+    tile: "bg-[#f97316] text-white shadow-[#f97316]/50",
+    text: "text-orange-600 dark:text-orange-400",
+  },
+  note: {
+    border: "border-l-[#fde047]",
+    borderTop: "border-t-[#fde047]",
+    iconBg: "bg-[#fde047]/10",
+    tint: "bg-[#fde047]/17",
+    tile: "bg-[#fde047] text-neutral-900 shadow-[#fde047]/50",
+    text: "text-yellow-600 dark:text-yellow-300",
+  },
+  link: {
+    border: "border-l-[#10b981]",
+    borderTop: "border-t-[#10b981]",
+    iconBg: "bg-[#10b981]/10",
+    tint: "bg-[#10b981]/17",
+    tile: "bg-[#10b981] text-white shadow-[#10b981]/50",
+    text: "text-emerald-600 dark:text-emerald-400",
+  },
+  file: {
+    border: "border-l-[#6b7280]",
+    borderTop: "border-t-[#6b7280]",
+    iconBg: "bg-[#6b7280]/10",
+    tint: "bg-[#6b7280]/17",
+    tile: "bg-[#6b7280] text-white shadow-[#6b7280]/50",
+    text: "text-gray-600 dark:text-gray-400",
+  },
+  image: {
+    border: "border-l-[#ec4899]",
+    borderTop: "border-t-[#ec4899]",
+    iconBg: "bg-[#ec4899]/10",
+    tint: "bg-[#ec4899]/17",
+    tile: "bg-[#ec4899] text-white shadow-[#ec4899]/50",
+    text: "text-pink-600 dark:text-pink-400",
+  },
 };
 
 const FALLBACK_TYPE_CLASSES: ItemTypeClasses = {
   border: "border-l-border",
+  borderTop: "border-t-border",
   iconBg: "bg-muted",
+  tint: "bg-muted",
+  tile: "bg-muted text-foreground",
+  text: "text-muted-foreground",
 };
 
 export function getItemTypeClasses(typeName: string): ItemTypeClasses {
