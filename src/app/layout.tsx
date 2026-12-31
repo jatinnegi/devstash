@@ -26,7 +26,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased motion-safe:scroll-smooth`}
+      // Only links within a page scroll smoothly: Next.js turns it off while changing pages.
+      data-scroll-behavior="smooth"
       // The theme class is set before React hydrates.
       suppressHydrationWarning
     >

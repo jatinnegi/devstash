@@ -1,10 +1,38 @@
-# Current Feature
+# Current Feature: Homepage
 
 ## Status
 
+In Progress
+
 ## Goals
 
+Build the real homepage at `/` from the mockup in `prototypes/homepage/`: same sections, copy, layout, animations and breakpoints, rebuilt with the app's stack. Spec: `context/features/homepage-spec.md`.
+
+- `src/app/(marketing)/page.tsx` replaces the placeholder `src/app/page.tsx`, with the page title and description from the mockup
+- Sections in order: navigation, hero, features, AI, pricing, item types, call to action, footer; one component per section in `src/components/marketing/`
+- Public and prerendered: no session check or database query
+- Light and dark mode through the existing theme setup, including a theme chosen in the settings
+- Server components, except `MarketingNav` (more opaque on scroll, mobile menu below 768px), `ChaosIcons` (drifting hero icons, only while on screen), `PricingPlans` (monthly/yearly toggle) and `Reveal` (fade-in on scroll around server-rendered children)
+- Tailwind, shadcn/ui and the theme tokens in `globals.css`; `styles.css` isn't copied, only what is missing is added (keyframes, gradient text)
+- Links that look like buttons use `Link` with `buttonVariants`, as in `TopBar`
+- Reuse `AppLogo`, `TypeIcon`, `ProBadge` and lucide icons; inline SVGs only for the Notion, GitHub, Slack and VS Code logos
+- Item type names, icons and colors from `src/lib/item-types.ts`; missing class variants (such as the top border) are added there
+- Repeated content in typed arrays; shared section header and plan/checklist rows
+- All links work, no `#` placeholders: logo → `/`, Features and See Features → `#features`, AI → `#ai`, Pricing → `#pricing`, Sign In → `/sign-in`, Get Started and Get Pro → `/register`
+- Accessible: skip link, heading order, landmarks and labels from the mockup; section anchors not covered by the fixed navigation
+- Reduced motion turns off all animations and smooth scrolling; content is visible without JavaScript
+
 ## Notes
+
+- `cacheComponents` is on: the current year in the footer needs a cached component (`"use cache"`) to keep the page prerendered
+- Clean up the animation frame, observers and listeners in effects, because Next.js keeps visited pages mounted but hidden
+- Signed-in users need no special handling: `/sign-in` and `/register` already redirect to `/dashboard`
+- Get Pro goes to `/register` until Stripe billing exists
+- Leave out the footer's Legal column (Privacy, Terms) until those pages exist
+- The page advertises features that aren't built yet (AI, export, full content search): keep the copy for now, review it before launch
+- The mockup stays in the repo as a reference
+- Out of scope: the `/pricing` page, Stripe checkout, Privacy and Terms pages
+- References: `prototypes/homepage/` (`index.html`, `styles.css`, `script.js`), `context/features/homepage-mockup-spec.md`
 
 ## History
 

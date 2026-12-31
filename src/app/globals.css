@@ -41,6 +41,9 @@
     --color-foreground: var(--foreground);
     --color-background: var(--background);
     --color-link: var(--link);
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
+    --color-brand-text: var(--brand-text);
     --color-window-close: #ff5f57;
     --color-window-minimize: #febc2e;
     --color-window-zoom: #28c840;
@@ -51,6 +54,18 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+
+    --animate-pulse-scale: pulse-scale 2s ease-in-out infinite;
+    --animate-pulse-ring: pulse-ring 2s ease-out infinite;
+
+    @keyframes pulse-scale {
+        50% { transform: scale(1.1); }
+    }
+
+    @keyframes pulse-ring {
+        from { opacity: 0.6; }
+        to { opacity: 0; transform: scale(1.7); }
+    }
 }
 
 /* The classes also work on a part of the page, such as a code editor with its own theme. */
@@ -81,6 +96,10 @@
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
     --link: oklch(0.488 0.243 264.376);
+    /* The violet of the marketing pages: as a background, and as text or icons. */
+    --brand: #7c3aed;
+    --brand-foreground: #ffffff;
+    --brand-text: #7c3aed;
     --radius: 0.625rem;
     --sidebar: oklch(0.97 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
@@ -118,6 +137,9 @@
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
     --link: oklch(0.707 0.165 254.624);
+    --brand: #7c3aed;
+    --brand-foreground: #ffffff;
+    --brand-text: #a78bfa;
     --sidebar: oklch(0.205 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.488 0.243 264.376);
@@ -176,6 +198,51 @@
   html {
     @apply font-sans;
     }
+}
+
+/* Text in the colors of the item types. Both gradients need more stops than Tailwind's classes have. */
+@utility text-gradient {
+  --gradient-orange: var(--color-orange-600);
+  --gradient-pink: var(--color-pink-600);
+  --gradient-violet: var(--color-violet-600);
+  --gradient-blue: var(--color-blue-600);
+  --gradient-yellow: var(--color-yellow-600);
+
+  /* Room for the descenders, which the background would cut off. */
+  padding-bottom: 0.12em;
+  background-image: var(
+    --text-gradient,
+    linear-gradient(
+      95deg,
+      var(--gradient-orange),
+      var(--gradient-pink) 36%,
+      var(--gradient-violet) 68%,
+      var(--gradient-blue)
+    )
+  );
+  background-clip: text;
+  color: transparent;
+  box-decoration-break: clone;
+
+  @variant dark {
+    --gradient-orange: var(--color-orange-500);
+    --gradient-pink: var(--color-pink-500);
+    --gradient-violet: var(--color-violet-400);
+    --gradient-blue: var(--color-blue-400);
+    --gradient-yellow: var(--color-yellow-300);
+  }
+}
+
+/* With `text-gradient`: in the order of the item types, snippets first. */
+@utility text-gradient-types {
+  --text-gradient: linear-gradient(
+    95deg,
+    var(--gradient-blue),
+    var(--gradient-violet) 28%,
+    var(--gradient-pink) 55%,
+    var(--gradient-orange) 80%,
+    var(--gradient-yellow)
+  );
 }
 
 /* Rendered Markdown (`MarkdownPreview`). The theme tokens switch it between light and dark. */

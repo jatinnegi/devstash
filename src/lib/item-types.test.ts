@@ -9,6 +9,7 @@ import {
   getItemTypeSortIndex,
   getSystemItemType,
   isProItemType,
+  SORTED_SYSTEM_ITEM_TYPES,
   SYSTEM_ITEM_TYPES,
 } from "@/lib/item-types";
 
@@ -26,6 +27,20 @@ describe("getItemTypeSortIndex", () => {
       "image",
       "link",
       "custom",
+    ]);
+  });
+});
+
+describe("SORTED_SYSTEM_ITEM_TYPES", () => {
+  it("has every system type once, in the order of the sidebar", () => {
+    expect(SORTED_SYSTEM_ITEM_TYPES.map((type) => type.name)).toEqual([
+      "snippet",
+      "prompt",
+      "command",
+      "note",
+      "file",
+      "image",
+      "link",
     ]);
   });
 });
@@ -96,13 +111,27 @@ describe("getItemTypeIcon", () => {
 
 describe("getItemTypeClasses", () => {
   it.each(SYSTEM_ITEM_TYPES)("uses the $name color", ({ name, color }) => {
-    expect(getItemTypeClasses(name)).toEqual({
+    const classes = getItemTypeClasses(name);
+
+    expect(classes).toMatchObject({
       border: `border-l-[${color}]`,
+      borderTop: `border-t-[${color}]`,
       iconBg: `bg-[${color}]/10`,
+      tint: `bg-[${color}]/17`,
     });
+    expect(classes.tile.split(" ")).toEqual(
+      expect.arrayContaining([`bg-[${color}]`, `shadow-[${color}]/50`]),
+    );
   });
 
   it("falls back to neutral classes for a custom type", () => {
-    expect(getItemTypeClasses("custom")).toEqual({ border: "border-l-border", iconBg: "bg-muted" });
+    expect(getItemTypeClasses("custom")).toEqual({
+      border: "border-l-border",
+      borderTop: "border-t-border",
+      iconBg: "bg-muted",
+      tint: "bg-muted",
+      tile: "bg-muted text-foreground",
+      text: "text-muted-foreground",
+    });
   });
 });
