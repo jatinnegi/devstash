@@ -1,10 +1,30 @@
-# Current Feature
+# Current Feature: Homepage Mockup
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Static marketing homepage in `prototypes/homepage/` (`index.html`, `styles.css`, `script.js`), in light and dark theme
+- Fixed navigation (logo, Features and Pricing links, Sign In and Get Started) that gets more opaque on scroll
+- Hero text: "Stop Losing Your Developer Knowledge" with gradient text, subheadline and CTA buttons
+- Hero visual, side by side: "Your knowledge today..." box with 8 floating icons, pulsing arrow, "...with DevStash" dashboard preview (sidebar and cards with colored top borders)
+- Chaos icons drift, bounce off the walls, rotate and pulse slightly, and move away from the mouse cursor (`requestAnimationFrame`)
+- Features: 6 cards (Code Snippets, AI Prompts, Instant Search, Commands, Files & Docs, Collections) with item type accent colors
+- AI section: "Pro Feature" badge and checklist on the left, code editor mockup with "AI Generated Tags" on the right
+- Pricing: Free ($0, 50 items, 3 collections) and highlighted Pro ($8/mo, unlimited, AI features, "Most Popular" badge), with a toggle for the yearly $72 option
+- CTA section ("Ready to Organize Your Knowledge?") and footer (logo, link columns, copyright with the current year)
+- Elements fade in when they scroll into view
+- Mobile: chaos, arrow and dashboard stacked, arrow pointing down, single column grids
+
 ## Notes
+
+- Spec: `context/features/homepage-mockup-spec.md`
+- Prototype only: plain HTML, CSS and JavaScript outside `src/`; the app's `/` page doesn't change
+- Chaos icons: Notion, GitHub, Slack and VS Code logos, plus browser tabs, terminal, text file and bookmark icons
+- Item type colors (same as in the app, `src/lib/item-types.ts`): snippet `#3b82f6`, prompt `#8b5cf6`, command `#f97316`, note `#fde047`, file `#6b7280`, image `#ec4899`, link `#10b981`
+- No unit tests (no server actions or utilities)
 
 ## History
 
