@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DevStash: One Hub for Your Developer Knowledge</title>
+    <meta name="description" content="Keep your code snippets, AI prompts, commands, notes, files, images and links in one searchable place.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%236d5ff2'/%3E%3Cpath d='M16 8l9 4.500-9 4.500-9-4.500zM7 17l9 4.500 9-4.500' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="styles.css">
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <!-- Icons: lucide (the same as in the app) and Simple Icons for the brand logos. -->
+    <svg class="sprite" aria-hidden="true">
+      <symbol id="icon-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+      <symbol id="icon-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></symbol>
+      <symbol id="icon-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol>
+      <symbol id="icon-terminal" viewBox="0 0 24 24"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></symbol>
+      <symbol id="icon-sticky-note" viewBox="0 0 24 24"><path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z"/><path d="M15 3v5a1 1 0 0 0 1 1h5"/></symbol>
+      <symbol id="icon-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></symbol>
+      <symbol id="icon-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+      <symbol id="icon-link" viewBox="0 0 24 24"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></symbol>
+      <symbol id="icon-panels-top-left" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></symbol>
+      <symbol id="icon-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+      <symbol id="icon-bookmark" viewBox="0 0 24 24"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/></symbol>
+      <symbol id="icon-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+      <symbol id="icon-folder-open" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
+      <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+      <symbol id="icon-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+      <symbol id="logo-notion" viewBox="0 0 24 24"><path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z"/></symbol>
+      <symbol id="logo-github" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+      <symbol id="logo-vscode" viewBox="0 0 24 24"><path d="M23.15 2.587L18.21.21a1.494 1.494 0 0 0-1.705.29l-9.46 8.63-4.12-3.128a.999.999 0 0 0-1.276.057L.327 7.261A1 1 0 0 0 .326 8.74L3.899 12 .326 15.26a1 1 0 0 0 .001 1.479L1.65 17.94a.999.999 0 0 0 1.276.057l4.12-3.128 9.46 8.63a1.492 1.492 0 0 0 1.704.29l4.942-2.377A1.5 1.5 0 0 0 24 20.06V3.939a1.5 1.5 0 0 0-.85-1.352zm-5.146 14.861L10.826 12l7.178-5.448v10.896z"/></symbol>
+      <symbol id="logo-slack" viewBox="0 0 24 24"><path fill="#e01e5a" d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313z"/><path fill="#36c5f0" d="M8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312z"/><path fill="#2eb67d" d="M18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312z"/><path fill="#ecb22e" d="M15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></symbol>
+    </svg>
+
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="nav" id="top">
+      <nav class="container nav-inner" aria-label="Main">
+        <a class="logo" href="#top">
+          <span class="logo-mark"><svg class="icon"><use href="#icon-layers"/></svg></span>
+          DevStash
+        </a>
+        <div class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#pricing">Pricing</a>
+        </div>
+        <div class="nav-actions">
+          <a class="button button-ghost nav-sign-in" href="#">Sign In</a>
+          <a class="button button-primary" href="#">Get Started</a>
+          <button class="button button-ghost nav-toggle" type="button" popovertarget="mobile-menu" aria-label="Menu">
+            <svg class="icon" aria-hidden="true"><use href="#icon-menu"/></svg>
+          </button>
+        </div>
+      </nav>
+      <div class="mobile-menu" id="mobile-menu" popover>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#">Sign In</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero container" aria-labelledby="hero-title">
+        <h1 id="hero-title">Stop Losing Your <span class="gradient-text">Developer Knowledge</span></h1>
+        <div class="hero-intro">
+          <p class="lead">
+            Your snippets sit in VS Code, your prompts in old chats, your commands in shell history.
+            DevStash keeps them in one place you can search.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-primary button-large" href="#">Get Started</a>
+            <a class="button button-outline button-large" href="#features">See Features</a>
+          </div>
+        </div>
+
+        <div class="transform">
+          <figure class="panel">
+            <figcaption>Your knowledge today...</figcaption>
+            <div class="chaos" id="chaos" role="img" aria-label="Notion, GitHub, Slack, VS Code, browser tabs, a terminal, a text file and bookmarks drifting around without order">
+              <span class="chaos-icon"><svg class="logo-icon"><use href="#logo-notion"/></svg></span>
+              <span class="chaos-icon"><svg class="logo-icon"><use href="#logo-github"/></svg></span>
+              <span class="chaos-icon"><svg class="logo-icon"><use href="#logo-slack"/></svg></span>
+              <span class="chaos-icon chaos-vscode"><svg class="logo-icon"><use href="#logo-vscode"/></svg></span>
+              <span class="chaos-icon"><svg class="icon"><use href="#icon-panels-top-left"/></svg></span>
+              <span class="chaos-icon"><svg class="icon"><use href="#icon-terminal"/></svg></span>
+              <span class="chaos-icon"><svg class="icon"><use href="#icon-file-text"/></svg></span>
+              <span class="chaos-icon"><svg class="icon"><use href="#icon-bookmark"/></svg></span>
+            </div>
+          </figure>
+
+          <div class="arrow" aria-hidden="true">
+            <span class="arrow-pulse"><svg class="icon"><use href="#icon-arrow-right"/></svg></span>
+          </div>
+
+          <figure class="panel">
+            <figcaption>...with DevStash</figcaption>
+            <div class="preview" role="img" aria-label="The DevStash dashboard: a sidebar with all item types and a grid of item cards, each with the color of its type">
+              <div class="preview-sidebar">
+                <span class="preview-logo">
+                  <span class="logo-mark"><svg class="icon"><use href="#icon-layers"/></svg></span>
+                  <span>DevStash</span>
+                </span>
+                <ul>
+                  <li class="is-active" data-type="snippet"><svg class="icon"><use href="#icon-code"/></svg><span>Snippets</span><b>24</b></li>
+                  <li data-type="prompt"><svg class="icon"><use href="#icon-sparkles"/></svg><span>Prompts</span><b>18</b></li>
+                  <li data-type="command"><svg class="icon"><use href="#icon-terminal"/></svg><span>Commands</span><b>15</b></li>
+                  <li data-type="note"><svg class="icon"><use href="#icon-sticky-note"/></svg><span>Notes</span><b>12</b></li>
+                  <li data-type="file"><svg class="icon"><use href="#icon-file"/></svg><span>Files</span><b>5</b></li>
+                  <li data-type="image"><svg class="icon"><use href="#icon-image"/></svg><span>Images</span><b>3</b></li>
+                  <li data-type="link"><svg class="icon"><use href="#icon-link"/></svg><span>Links</span><b>8</b></li>
+                </ul>
+              </div>
+              <div class="preview-main">
+                <div class="preview-bar">
+                  <span class="preview-search"><svg class="icon"><use href="#icon-search"/></svg><span>Search items...</span><kbd>⌘K</kbd></span>
+                  <span class="preview-new"><svg class="icon"><use href="#icon-plus"/></svg><span>New Item</span></span>
+                </div>
+                <div class="preview-grid">
+                  <div class="preview-card" data-type="snippet">
+                    <strong><svg class="icon"><use href="#icon-code"/></svg><span>useDebounce hook</span></strong>
+                    <p>Wait until typing stops</p>
+                    <span class="preview-tags"><i>react</i><i>hooks</i></span>
+                  </div>
+                  <div class="preview-card" data-type="prompt">
+                    <strong><svg class="icon"><use href="#icon-sparkles"/></svg><span>Code review</span></strong>
+                    <p>Bugs first, style last</p>
+                    <span class="preview-tags"><i>review</i><i>system</i></span>
+                  </div>
+                  <div class="preview-card" data-type="command">
+                    <strong><svg class="icon"><use href="#icon-terminal"/></svg><span>Docker cleanup</span></strong>
+                    <p>Free up disk space</p>
+                    <span class="preview-tags"><i>docker</i><i>devops</i></span>
+                  </div>
+                  <div class="preview-card" data-type="note">
+                    <strong><svg class="icon"><use href="#icon-sticky-note"/></svg><span>Index basics</span></strong>
+                    <p>When Postgres uses one</p>
+                    <span class="preview-tags"><i>postgres</i><i>sql</i></span>
+                  </div>
+                  <div class="preview-card" data-type="link">
+                    <strong><svg class="icon"><use href="#icon-link"/></svg><span>Tailwind docs</span></strong>
+                    <p>tailwindcss.com/docs</p>
+                    <span class="preview-tags"><i>css</i><i>docs</i></span>
+                  </div>
+                  <div class="preview-card" data-type="image">
+                    <strong><svg class="icon"><use href="#icon-image"/></svg><span>System diagram</span></strong>
+                    <p>architecture.png</p>
+                    <span class="preview-tags"><i>design</i><i>api</i></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section container" id="features" aria-labelledby="features-title">
+        <header class="section-header" data-reveal>
+          <h2 id="features-title">One Home for Everything You Reuse</h2>
+          <p class="lead">Each type gets the tools it needs, from a code editor for snippets to downloads for files.</p>
+        </header>
+
+        <ul class="feature-grid">
+          <li class="feature" data-type="snippet" data-reveal>
+            <div class="specimen" aria-hidden="true">
+<pre><span class="tok-keyword">export function</span> <span class="tok-name">useDebounce</span>(value, ms) {
+  <span class="tok-keyword">const</span> [saved, save] = <span class="tok-name">useState</span>(value);
+  <span class="tok-name">useEffect</span>(() =&gt; {
+    <span class="tok-keyword">const</span> id = <span class="tok-name">setTimeout</span>(save, ms, value);
+    <span class="tok-keyword">return</span> () =&gt; <span class="tok-name">clearTimeout</span>(id);</pre>
+            </div>
+            <div class="feature-text">
+              <h3><svg class="icon" aria-hidden="true"><use href="#icon-code"/></svg>Code Snippets</h3>
+              <p>Save hooks, queries and helpers in a real code editor, highlighted for the language you pick.</p>
+            </div>
+          </li>
+
+          <li class="feature" data-type="prompt" data-reveal>
+            <div class="specimen" aria-hidden="true">
+              <p class="specimen-prompt">You are a senior engineer reviewing a pull request. List <strong>bugs</strong> first, then risks, then style. Quote the line you mean.</p>
+            </div>
+            <div class="feature-text">
+              <h3><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"/></svg>AI Prompts</h3>
+              <p>Write prompts and system messages in Markdown, then copy them into any chat with one click.</p>
+            </div>
+          </li>
+
+          <li class="feature" data-type="note" data-reveal>
+            <div class="specimen" aria-hidden="true">
+              <div class="specimen-search">
+                <span class="search-field"><svg class="icon"><use href="#icon-search"/></svg>dockcln<kbd>⌘K</kbd></span>
+                <span class="search-result"><svg class="icon"><use href="#icon-terminal"/></svg><span><mark>Dock</mark>er <mark>cl</mark>ea<mark>n</mark>up</span></span>
+              </div>
+            </div>
+            <div class="feature-text">
+              <h3><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>Instant Search</h3>
+              <p>Press ⌘K and start typing. You get the right item even when you skip a few letters.</p>
+            </div>
+          </li>
+
+          <li class="feature" data-type="command" data-reveal>
+            <div class="specimen" aria-hidden="true">
+<pre><span class="tok-comment"># Free up disk space</span>
+<span class="tok-accent">$</span> docker system prune -af --volumes
+
+<span class="tok-comment"># Undo the last commit, keep the changes</span>
+<span class="tok-accent">$</span> git reset --soft HEAD~1</pre>
+            </div>
+            <div class="feature-text">
+              <h3><svg class="icon" aria-hidden="true"><use href="#icon-terminal"/></svg>Commands</h3>
+              <p>Keep the flags you always forget, next to a note on what the command does.</p>
+            </div>
+          </li>
+
+          <li class="feature" data-type="file" data-reveal>
+            <div class="specimen" aria-hidden="true">
+              <ul class="specimen-files">
+                <li><b>PDF</b><span>api-contract.pdf</span><small>1.5 MB</small></li>
+                <li><b>YML</b><span>docker-compose.yml</span><small>2 KB</small></li>
+                <li><b>MD</b><span>onboarding.md</span><small>14 KB</small></li>
+              </ul>
+            </div>
+            <div class="feature-text">
+              <h3><svg class="icon" aria-hidden="true"><use href="#icon-file"/></svg>Files &amp; Docs <span class="pro-tag">Pro</span></h3>
+              <p>Upload PDFs, configs and docs up to 10 MB, plus images up to 5 MB.</p>
+            </div>
+          </li>
+
+          <li class="feature" data-type="link" data-reveal>
+            <div class="specimen" aria-hidden="true">
+              <ul class="specimen-collections">
+                <li>
+                  <strong>React Patterns</strong><small>12 items</small>
+                  <span>
+                    <svg class="icon" data-type="snippet"><use href="#icon-code"/></svg>
+                    <svg class="icon" data-type="note"><use href="#icon-sticky-note"/></svg>
+                    <svg class="icon" data-type="link"><use href="#icon-link"/></svg>
+                  </span>
+                </li>
+                <li>
+                  <strong>DevOps</strong><small>8 items</small>
+                  <span>
+                    <svg class="icon" data-type="command"><use href="#icon-terminal"/></svg>
+                    <svg class="icon" data-type="file"><use href="#icon-file"/></svg>
+                    <svg class="icon" data-type="prompt"><use href="#icon-sparkles"/></svg>
+                  </span>
+                </li>
+              </ul>
+            </div>
+            <div class="feature-text">
+              <h3><svg class="icon" aria-hidden="true"><use href="#icon-folder-open"/></svg>Collections</h3>
+              <p>Group items of any type by project or topic. One item can be in several collections.</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="ai" id="ai" aria-labelledby="ai-title">
+        <div class="container ai-inner">
+          <div data-reveal>
+            <span class="badge">Pro Feature</span>
+            <h2 id="ai-title">Let AI Do the Tidying</h2>
+            <p class="lead">Save first, organize later. AI helps you label, understand and improve what you keep.</p>
+            <ul class="checklist">
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg><span><strong>Auto-tagging</strong> suggests tags from the title and content. You choose which ones to keep.</span></li>
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg><span><strong>Summaries</strong> shorten long notes, prompts and files.</span></li>
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg><span><strong>Explain code</strong> describes a snippet or command in plain English.</span></li>
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg><span><strong>Prompt optimizer</strong> rewrites a prompt to make it clearer.</span></li>
+            </ul>
+          </div>
+
+          <div class="editor" data-reveal>
+            <div class="editor-bar">
+              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span>fetch-with-retry.ts</span>
+              <span class="editor-language">TypeScript</span>
+            </div>
+            <div class="editor-code">
+<pre><code><span class="line"><span class="tok-keyword">export async function</span> <span class="tok-name">fetchWithRetry</span>(</span>
+<span class="line">  url: <span class="tok-type">string</span>,</span>
+<span class="line">  retries = <span class="tok-number">3</span>,</span>
+<span class="line">): <span class="tok-type">Promise</span>&lt;<span class="tok-type">Response</span>&gt; {</span>
+<span class="line">  <span class="tok-keyword">const</span> response = <span class="tok-keyword">await</span> <span class="tok-name">fetch</span>(url);</span>
+<span class="line">  <span class="tok-keyword">if</span> (response.ok || retries === <span class="tok-number">0</span>) <span class="tok-keyword">return</span> response;</span>
+<span class="line"></span>
+<span class="line">  <span class="tok-comment">// Wait longer before every new attempt</span></span>
+<span class="line">  <span class="tok-keyword">await</span> <span class="tok-name">sleep</span>(<span class="tok-number">1000</span> / retries);</span>
+<span class="line">  <span class="tok-keyword">return</span> <span class="tok-name">fetchWithRetry</span>(url, retries - <span class="tok-number">1</span>);</span>
+<span class="line">}</span></code></pre>
+            </div>
+            <div class="editor-tags">
+              <h3><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"/></svg>AI Generated Tags</h3>
+              <ul>
+                <li>typescript</li>
+                <li>fetch</li>
+                <li>retry</li>
+                <li>error-handling</li>
+                <li>async</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section container pricing" id="pricing" aria-labelledby="pricing-title">
+        <header class="section-header" data-reveal>
+          <h2 id="pricing-title">Start Free, Upgrade When You Outgrow It</h2>
+          <fieldset class="billing">
+            <legend class="sr-only">Billing period</legend>
+            <label><input type="radio" name="billing" id="billing-monthly" checked><span>Monthly</span></label>
+            <label><input type="radio" name="billing" id="billing-yearly"><span>Yearly <small>Save 25%</small></span></label>
+          </fieldset>
+        </header>
+
+        <div class="plans">
+          <article class="plan" data-reveal>
+            <h3>Free</h3>
+            <p class="price"><strong>$0</strong></p>
+            <p class="price-note">For trying it out and small stashes</p>
+            <a class="button button-outline button-large" href="#">Get Started</a>
+            <ul class="plan-features">
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>50 items</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>3 collections</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>Snippets, prompts, commands, notes and links</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>Basic search</li>
+            </ul>
+          </article>
+
+          <article class="plan plan-pro" data-reveal>
+            <span class="badge">Most Popular</span>
+            <h3>Pro</h3>
+            <p class="price">
+              <span class="monthly"><strong>$8</strong> / month</span>
+              <span class="yearly"><strong>$72</strong> / year</span>
+            </p>
+            <p class="price-note">
+              <span class="monthly">Billed every month</span>
+              <span class="yearly">$6 a month, billed once a year</span>
+            </p>
+            <a class="button button-primary button-large" href="#">Get Pro</a>
+            <ul class="plan-features">
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>Unlimited items</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>Unlimited collections</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>File and image uploads</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>AI tags, summaries, explanations and prompt optimizer</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>Search in the full content</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>Export as JSON or ZIP</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>Priority support</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="types container" aria-labelledby="types-title">
+        <header data-reveal>
+          <h2 id="types-title">Your Developer Knowledge, <span class="gradient-text gradient-types">All in One Place</span></h2>
+          <p class="lead">Seven item types, one search, and collections that hold any mix of them.</p>
+        </header>
+        <ul class="type-bar" data-reveal>
+          <li data-type="snippet"><span class="type-tile" aria-hidden="true"><svg class="icon"><use href="#icon-code"/></svg></span>Snippets</li>
+          <li data-type="prompt"><span class="type-tile" aria-hidden="true"><svg class="icon"><use href="#icon-sparkles"/></svg></span>Prompts</li>
+          <li data-type="command"><span class="type-tile" aria-hidden="true"><svg class="icon"><use href="#icon-terminal"/></svg></span>Commands</li>
+          <li data-type="note"><span class="type-tile" aria-hidden="true"><svg class="icon"><use href="#icon-sticky-note"/></svg></span>Notes</li>
+          <li data-type="file"><span class="type-tile" aria-hidden="true"><svg class="icon"><use href="#icon-file"/></svg></span>Files</li>
+          <li data-type="image"><span class="type-tile" aria-hidden="true"><svg class="icon"><use href="#icon-image"/></svg></span>Images</li>
+          <li data-type="link"><span class="type-tile" aria-hidden="true"><svg class="icon"><use href="#icon-link"/></svg></span>Links</li>
+        </ul>
+      </section>
+
+      <section class="cta" aria-labelledby="cta-title">
+        <div class="container cta-inner" data-reveal>
+          <div>
+            <h2 id="cta-title">Ready to Organize Your Knowledge?</h2>
+            <p class="lead">Start with the snippet you looked up twice this week.</p>
+          </div>
+          <a class="button button-primary button-large" href="#">Get Started</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <div>
+          <a class="logo" href="#top">
+            <span class="logo-mark"><svg class="icon"><use href="#icon-layers"/></svg></span>
+            DevStash
+          </a>
+          <p>One searchable home for your developer knowledge.</p>
+        </div>
+        <nav aria-labelledby="footer-product">
+          <h2 id="footer-product">Product</h2>
+          <a href="#features">Features</a>
+          <a href="#ai">AI</a>
+          <a href="#pricing">Pricing</a>
+        </nav>
+        <nav aria-labelledby="footer-account">
+          <h2 id="footer-account">Account</h2>
+          <a href="#">Sign In</a>
+          <a href="#">Get Started</a>
+        </nav>
+        <nav aria-labelledby="footer-legal">
+          <h2 id="footer-legal">Legal</h2>
+          <a href="#">Privacy</a>
+          <a href="#">Terms</a>
+        </nav>
+      </div>
+      <p class="container copyright">© <span id="year">2026</span> DevStash</p>
+    </footer>
+  </body>
+</html>
