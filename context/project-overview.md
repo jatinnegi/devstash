@@ -152,7 +152,7 @@ devstash/
 │   │   ├── collections/          # NewCollectionDialog, EditCollectionDialog, DeleteCollectionDialog, CollectionMenu, CollectionGrid, CollectionPicker, CollectionOptionsProvider
 │   │   ├── editor/               # CodeEditor (Monaco), MarkdownEditor, EditorPreferencesContext, Monaco themes
 │   │   ├── favorites/            # FavoriteItems, FavoriteCollections, FavoritesSection, FavoriteRow
-│   │   ├── marketing/            # Landing page: one component per section (Hero, Features, …), MarketingNav, ChaosIcons, PricingPlans, Reveal
+│   │   ├── marketing/            # Landing page: one component per section (Hero, Features, …), MarketingNav (also on the auth pages), ChaosIcons, PricingPlans, Reveal
 │   │   ├── search/               # SearchBar (opens the command palette), SearchPalette, SearchResults, HighlightedText
 │   │   ├── profile/              # ProfileInfo, UsageStats
 │   │   ├── settings/             # ThemePicker, EditorPreferencesForm, ChangePasswordDialog, DeleteAccountDialog

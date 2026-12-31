@@ -1,10 +1,27 @@
-# Current Feature
+# Current Feature: Homepage Nav on Auth Pages
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- `/sign-in`, `/register`, `/forgot-password` and `/reset-password` show the homepage's top navigation, including the mobile menu below 768px
+- The existing `MarketingNav` is reused, not copied, and added once in `src/app/(auth)/layout.tsx`
+- "Features" and "Pricing" open those sections of the homepage from an auth page, and still scroll smoothly on the homepage
+- The logo above the form is removed, because the navigation already shows it
+- The form stays centered below the navigation and is never covered by it, also on short screens and at 375px
+- The homepage looks and works as before
+
 ## Notes
+
+- Inline description: "Add the homepage top nav to all the (auth) pages."
+- `NAV_LINKS` in `src/components/marketing/links.ts` uses `#features` and `#pricing`, which do nothing on an auth page; they need to be `/#features` and `/#pricing`. The footer shares these links
+- The navigation is `fixed` and 64px high, so the auth layout needs space at the top
+- The auth layout waits for `hasActiveSession()` before rendering anything, so signed-in users still go to `/dashboard` without seeing the navigation
+- The error page `src/app/(auth)/error.tsx` is shown inside the layout, so it gets the navigation too
+- Sign In and Get Started stay visible on every auth page, also on the page they link to (not specified, simplest option)
+- Layout and components only: no server action, validation or database changes, so no new unit tests
 
 ## History
 

@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { AppLogo } from "@/components/shared/AppLogo";
+import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { hasActiveSession } from "@/lib/db/user";
 
 // The session check blocks on purpose: with a Suspense boundary, signed-in users would
@@ -14,11 +13,12 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-6">
-      <Link href="/" className="flex items-center gap-2">
-        <AppLogo />
-      </Link>
-      <div className="w-full max-w-sm">{children}</div>
-    </div>
+    <>
+      <MarketingNav />
+      {/* The top padding is the height of the fixed navigation (4rem) plus the regular 1.5rem. */}
+      <main className="flex min-h-screen flex-col items-center justify-center p-6 pt-22">
+        <div className="w-full max-w-sm">{children}</div>
+      </main>
+    </>
   );
 }
