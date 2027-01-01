@@ -1,10 +1,34 @@
-# Current Feature
+# Current Feature: Stripe Integration - Phase 1: Core Infrastructure
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- Install `stripe` (the plan was checked with 23.4.0) and create the client on first use in `src/lib/stripe.ts` (`getStripe`, `getPriceId`), so the build works without keys
+- Add `isPro` to the session, read from the database on every `auth()` call (`src/auth.ts`, `src/types/next-auth.d.ts`)
+- Add `FREE_LIMITS` (50 items, 3 collections) to `src/lib/plan.ts`
+- Create the usage limits module `src/lib/db/usage-limits.ts` (`canAddItem`, `canAddCollection`); no action uses it yet
+- Create the billing logic in `src/lib/billing.ts` (customer, checkout URL, portal URL, subscription sync, subscription summary, cancellation), with the user's billing fields in `src/lib/db/billing.ts`, the `monthly` / `yearly` schema in `src/lib/validations/billing.ts` and `SubscriptionSummary` in `src/types/billing.ts`
+- Unit tests in `src/lib/db/usage-limits.test.ts` and `src/lib/billing.test.ts`, covering the cases in the spec
+- Remove `STRIPE_PUBLISHABLE_KEY` from `.env.example` and add the new files to §4 of `context/project-overview.md`
+- Nothing changes for users; `npm test`, `npm run lint` and `npm run build` pass
+
 ## Notes
+
+- Spec: `context/features/stripe-phase-1-spec.md`; the code for every file is in `docs/stripe-integration-plan.md`. Check the newest Stripe API and conventions with Context7
+- No migration: `User` already has `isPro`, `stripeCustomerId` and `stripeSubscriptionId`
+- **Keep the `sessionVersion` check in the `jwt` callback.** The snippet in `context/research/stripe-integration-research.md` leaves it out, which would keep old sessions alive after a password change or account deletion; use the plan's version
+- `syncSubscription` reads the current state from Stripe and is the only code that changes `isPro`
+- `active`, `trialing` and `past_due` count as Pro (`past_due`: Stripe is still retrying a failed payment)
+- Save the Stripe customer ID before creating a checkout, so later events find their user
+- Show a scheduled cancellation from `cancel_at`, not `cancel_at_period_end`, which stays `false` for newer subscriptions
+- Use `canUsePro` for gates and `isPro` only to show the user's plan
+- `STRIPE_SECRET_KEY`, `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY` are already in the local `.env` with test values; check in the Stripe Dashboard that the prices are $8 per month and $72 per year, and not swapped
+- `plan.ts` reads `ENFORCE_PLAN_LIMITS` when it loads, so its tests need `vi.stubEnv`, `vi.resetModules` and a dynamic import, as in `src/lib/plan.test.ts`
+- Manual checks: sign in with email/password and with GitHub; a password change signs out both of two browsers; changing `isPro` in Prisma Studio shows in `/api/auth/session` after a reload
+- Out of scope (Phase 2): webhook (`verifyWebhookEvent`, `handleStripeEvent`), checkout and portal actions, feature gating, UI. Nobody may subscribe before then, because account deletion doesn't cancel subscriptions until Phase 2
 
 ## History
 
