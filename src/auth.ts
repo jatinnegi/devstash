@@ -102,21 +102,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
       const current = await prisma.user.findUnique({
         where: { id: token.sub },
-        select: { sessionVersion: true },
+        select: { sessionVersion: true, isPro: true },
       });
       if (!current) {
         return null;
       }
       // `user` is only set at sign-in.
-      if (user) {
-        return { ...token, sessionVersion: current.sessionVersion };
+      if (!user && token.sessionVersion !== current.sessionVersion) {
+        return null;
       }
-      return token.sessionVersion === current.sessionVersion ? token : null;
+      // Read on every call, so a plan change shows on the next request.
+      return { ...token, sessionVersion: current.sessionVersion, isPro: current.isPro };
     },
     session({ session, token }) {
       if (token.sub) {
         session.user.id = token.sub;
       }
+      session.user.isPro = token.isPro === true;
       return session;
     },
   },

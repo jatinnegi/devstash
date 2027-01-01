@@ -121,8 +121,8 @@ devstash/
 │   │   │   ├── collections/[id]/page.tsx
 │   │   │   ├── favorites/page.tsx
 │   │   │   ├── search/page.tsx
-│   │   │   ├── profile/page.tsx             # Profile, billing, export
-│   │   │   └── settings/page.tsx            # Theme, editor preferences, change password, delete account
+│   │   │   ├── profile/page.tsx             # Profile, usage, export
+│   │   │   └── settings/page.tsx            # Theme, editor preferences, billing, change password, delete account
 │   │   ├── api/
 │   │   │   ├── auth/[...nextauth]/route.ts
 │   │   │   ├── auth/register/route.ts       # Email/password registration (sends verification email)
@@ -164,6 +164,8 @@ devstash/
 │   │   │   ├── collections.ts
 │   │   │   ├── collection-types.ts  # Item types per collection, dominant type
 │   │   │   ├── search.ts         # Items for the command palette
+│   │   │   ├── billing.ts        # Stripe customer, subscription and plan of a user
+│   │   │   ├── usage-limits.ts   # Free plan limits: canAddItem(), canAddCollection()
 │   │   │   └── user.ts           # getCurrentUserId(), profile details, editor preferences
 │   │   ├── email.ts              # Resend client + transactional emails
 │   │   ├── auth-tokens.ts        # Shared link-token helpers (hash, APP_URL, reset prefix)
@@ -174,8 +176,9 @@ devstash/
 │   │   ├── file-keys.ts          # R2 keys: `<userId>/<random>.<ext>`
 │   │   ├── content-disposition.ts # Download header with the original file name
 │   │   ├── openai.ts             # OpenAI client + prompt helpers
-│   │   ├── stripe.ts             # Stripe client
-│   │   ├── plan.ts               # ENFORCE_PLAN_LIMITS gate (item and collection limits later)
+│   │   ├── stripe.ts             # Stripe client + price IDs
+│   │   ├── billing.ts            # Checkout, customer portal, subscription sync (the only code that changes isPro)
+│   │   ├── plan.ts               # ENFORCE_PLAN_LIMITS gate + FREE_LIMITS
 │   │   ├── rate-limit.ts         # Upstash rate limits per IP and per account
 │   │   ├── item-types.ts         # System type constants (name, slug, icon, color)
 │   │   ├── validations/          # Zod schemas
@@ -183,6 +186,7 @@ devstash/
 │   │   │   ├── items.ts          # Item ID, create + update schemas
 │   │   │   ├── collections.ts    # Collection ID, create + update schemas
 │   │   │   ├── editor-preferences.ts # Schema + reading the saved JSON
+│   │   │   ├── billing.ts        # Billing period (monthly, yearly)
 │   │   │   └── uploads.ts        # Upload request + file name schemas
 │   │   ├── search.ts             # Search, ranking and highlights for the command palette (client)
 │   │   ├── favorites.ts          # Sort options of the favorites page
@@ -576,8 +580,8 @@ export const SYSTEM_ITEM_TYPES = [
 | `/collections`, `/collections/[id]` | Collections list / detail             |
 | `/favorites`                        | Favorited items and collections       |
 | `/search?q=`                        | Search results                        |
-| `/profile`                          | Profile, billing, export              |
-| `/settings`                         | Theme, editor preferences, change password, delete account |
+| `/profile`                          | Profile, usage, export                |
+| `/settings`                         | Theme, editor preferences, billing, change password, delete account |
 | `?item=<id>`                        | Opens the item drawer on any app page |
 
 ---
@@ -610,6 +614,8 @@ export function canUsePro(user: { isPro: boolean }) {
 ```
 
 All limit checks happen **server-side** through `src/lib/plan.ts`.
+
+**Downgrading from Pro:** nothing is deleted or locked. A user above the Free limits keeps all items and collections, including files and images, and can still open, edit and delete them. Only creating is blocked: new items and collections until the user is below the limit again, and new files and images as for every Free user.
 
 ---
 
@@ -708,8 +714,7 @@ Do not guess these — ask first.
 
 1. Exact scope of Free "basic search" vs Pro search.
 2. Per-user storage quota.
-3. Behavior when a Pro user downgrades above Free limits (proposal: read-only over the limit).
-4. Custom user types — timing and UI.
+3. Custom user types — timing and UI.
 
 ---
 
