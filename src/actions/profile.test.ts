@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { changePassword, deleteAccount } from "@/actions/profile";
 import { signOut } from "@/auth";
+import { cancelSubscriptions, deleteStripeCustomer } from "@/lib/billing";
 import { prisma } from "@/lib/db";
+import { getBillingAccount } from "@/lib/db/billing";
 import { getCurrentUserId } from "@/lib/db/user";
 import { deleteAllUserFiles } from "@/lib/r2";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -16,6 +18,8 @@ vi.mock("@/lib/db", () => ({
     $transaction: vi.fn(),
   },
 }));
+vi.mock("@/lib/billing", () => ({ cancelSubscriptions: vi.fn(), deleteStripeCustomer: vi.fn() }));
+vi.mock("@/lib/db/billing", () => ({ getBillingAccount: vi.fn() }));
 vi.mock("@/lib/db/user", () => ({ getCurrentUserId: vi.fn() }));
 vi.mock("@/lib/rate-limit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
@@ -32,7 +36,7 @@ const INPUT = {
   confirmPassword: "new-password",
 };
 
-function mockUser(user: { password?: string | null; email?: string | null } | null) {
+function mockUser(user: { password: string | null }) {
   vi.mocked(prisma.user.findUnique).mockResolvedValue(user as never);
 }
 
@@ -112,9 +116,27 @@ describe("changePassword", () => {
 });
 
 describe("deleteAccount", () => {
-  it("deletes only the signed-in user and their pending links, then signs out", async () => {
-    mockUser({ email: "demo@devstash.io" });
+  const CUSTOMER_ID = "cus_1";
+  const FAILED = {
+    success: false,
+    error: "Could not delete the account. Please try again.",
+  };
 
+  function mockAccount(stripeCustomerId: string | null) {
+    vi.mocked(getBillingAccount).mockResolvedValue({
+      name: "Demo",
+      email: "demo@devstash.io",
+      isPro: stripeCustomerId !== null,
+      stripeCustomerId,
+      stripeSubscriptionId: null,
+    });
+  }
+
+  beforeEach(() => {
+    mockAccount(null);
+  });
+
+  it("deletes only the signed-in user and their pending links, then signs out", async () => {
     await deleteAccount();
 
     expect(prisma.verificationToken.deleteMany).toHaveBeenCalledWith({
@@ -126,8 +148,6 @@ describe("deleteAccount", () => {
   });
 
   it("deletes the user's files after the account", async () => {
-    mockUser({ email: "demo@devstash.io" });
-
     await deleteAccount();
 
     expect(deleteAllUserFiles).toHaveBeenCalledExactlyOnceWith(USER_ID);
@@ -135,7 +155,6 @@ describe("deleteAccount", () => {
   });
 
   it("still signs out when only the files can't be deleted", async () => {
-    mockUser({ email: "demo@devstash.io" });
     vi.mocked(deleteAllUserFiles).mockRejectedValue(new Error("storage down"));
 
     expect(await deleteAccount()).toBeUndefined();
@@ -144,14 +163,49 @@ describe("deleteAccount", () => {
   });
 
   it("stays signed in and keeps the files when the delete fails", async () => {
-    mockUser({ email: "demo@devstash.io" });
     vi.mocked(prisma.$transaction).mockRejectedValue(new Error("database down"));
 
-    expect(await deleteAccount()).toEqual({
-      success: false,
-      error: "Could not delete the account. Please try again.",
-    });
+    expect(await deleteAccount()).toEqual(FAILED);
     expect(deleteAllUserFiles).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("doesn't call Stripe for a user without a customer", async () => {
+    await deleteAccount();
+
+    expect(getBillingAccount).toHaveBeenCalledExactlyOnceWith(USER_ID);
+    expect(cancelSubscriptions).not.toHaveBeenCalled();
+    expect(deleteStripeCustomer).not.toHaveBeenCalled();
+  });
+
+  it("cancels the subscription before deleting the account, and the customer after it", async () => {
+    mockAccount(CUSTOMER_ID);
+
+    await deleteAccount();
+
+    expect(cancelSubscriptions).toHaveBeenCalledExactlyOnceWith(CUSTOMER_ID);
+    expect(cancelSubscriptions).toHaveBeenCalledBefore(vi.mocked(prisma.$transaction));
+    expect(deleteStripeCustomer).toHaveBeenCalledExactlyOnceWith(CUSTOMER_ID);
+    expect(deleteStripeCustomer).toHaveBeenCalledAfter(vi.mocked(prisma.$transaction));
+  });
+
+  it("keeps the account when the subscription can't be canceled", async () => {
+    mockAccount(CUSTOMER_ID);
+    vi.mocked(cancelSubscriptions).mockRejectedValue(new Error("Stripe unreachable"));
+
+    expect(await deleteAccount()).toEqual(FAILED);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(deleteAllUserFiles).not.toHaveBeenCalled();
+    expect(deleteStripeCustomer).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("still signs out when only the Stripe customer can't be deleted", async () => {
+    mockAccount(CUSTOMER_ID);
+    vi.mocked(deleteStripeCustomer).mockRejectedValue(new Error("Stripe unreachable"));
+
+    expect(await deleteAccount()).toBeUndefined();
+    expect(console.error).toHaveBeenCalled();
+    expect(signOut).toHaveBeenCalledWith({ redirectTo: "/sign-in?deleted=1" });
   });
 });

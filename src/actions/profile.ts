@@ -5,7 +5,9 @@ import * as z from "zod";
 
 import { signOut } from "@/auth";
 import { PASSWORD_RESET_PREFIX } from "@/lib/auth-tokens";
+import { cancelSubscriptions, deleteStripeCustomer } from "@/lib/billing";
 import { prisma } from "@/lib/db";
+import { getBillingAccount } from "@/lib/db/billing";
 import { getCurrentUserId } from "@/lib/db/user";
 import { deleteAllUserFiles } from "@/lib/r2";
 import { checkRateLimit, getRateLimitMessage, getRetryAfterSeconds } from "@/lib/rate-limit";
@@ -83,13 +85,22 @@ export async function changePassword(
   await signOut({ redirectTo: "/sign-in?reset=1" });
 }
 
-// Deletes the user with all their content (cascades in the schema), any pending verification
-// or reset links and their files in R2, then signs out. Only returns on failure.
+// Cancels the subscription, deletes the user with all their content (cascades in the schema), any
+// pending verification or reset links, their files in R2 and the Stripe customer, then signs out.
+// Only returns on failure.
 export async function deleteAccount(): Promise<DeleteAccountResult | undefined> {
   const userId = await getCurrentUserId();
+  let stripeCustomerId: string | null;
   try {
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
-    const identifiers = user?.email ? [user.email, `${PASSWORD_RESET_PREFIX}${user.email}`] : [];
+    const account = await getBillingAccount(userId);
+    stripeCustomerId = account.stripeCustomerId;
+    // First, and the account stays if it fails: nobody may keep paying for a deleted account.
+    if (stripeCustomerId) {
+      await cancelSubscriptions(stripeCustomerId);
+    }
+
+    const { email } = account;
+    const identifiers = email ? [email, `${PASSWORD_RESET_PREFIX}${email}`] : [];
 
     await prisma.$transaction(
       [
@@ -109,6 +120,15 @@ export async function deleteAccount(): Promise<DeleteAccountResult | undefined> 
   } catch (error) {
     // The account is gone, so the files have to be removed by hand (all start with the user ID).
     console.error(`Deleting the files of the deleted user ${userId} failed`, error);
+  }
+
+  // Removes the name and email Stripe still has. Nothing is billed anymore if this fails.
+  if (stripeCustomerId) {
+    try {
+      await deleteStripeCustomer(stripeCustomerId);
+    } catch (error) {
+      console.error(`Deleting the Stripe customer ${stripeCustomerId} failed`, error);
+    }
   }
 
   // Throws a Next.js redirect, so it must stay outside the try/catch.

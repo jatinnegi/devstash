@@ -73,14 +73,39 @@ export async function createCheckoutUrl(userId: string, period: BillingPeriod): 
   return session.url;
 }
 
+function getPeriod(price: Stripe.Price): BillingPeriod {
+  return price.recurring?.interval === "year" ? "yearly" : "monthly";
+}
+
+// The portal schedules the switch from yearly to monthly for the end of the paid year.
+function getNextPeriod(
+  { schedule }: Stripe.Subscription,
+  { price, current_period_end }: Stripe.SubscriptionItem,
+): BillingPeriod | null {
+  // Only an ID if it wasn't expanded.
+  if (!schedule || typeof schedule === "string") {
+    return null;
+  }
+  const nextPhase = schedule.phases.find(({ start_date }) => start_date >= current_period_end);
+  const nextPrice = nextPhase?.items[0]?.price;
+  if (!nextPrice || typeof nextPrice === "string" || nextPrice.deleted) {
+    return null;
+  }
+  const nextPeriod = getPeriod(nextPrice);
+  return nextPeriod === getPeriod(price) ? null : nextPeriod;
+}
+
 export async function getSubscriptionSummary(subscriptionId: string): Promise<SubscriptionSummary> {
-  const subscription = await getStripe().subscriptions.retrieve(subscriptionId);
+  const subscription = await getStripe().subscriptions.retrieve(subscriptionId, {
+    expand: ["schedule.phases.items.price"],
+  });
   const [item] = subscription.items.data;
   // Set by both ways Stripe schedules a cancellation, unlike `cancel_at_period_end`.
   const endsAt = subscription.cancel_at;
   return {
-    period: item.price.recurring?.interval === "year" ? "yearly" : "monthly",
+    period: getPeriod(item.price),
     periodEnd: new Date((endsAt ?? item.current_period_end) * 1000).toISOString(),
+    nextPeriod: getNextPeriod(subscription, item),
     isEnding: endsAt !== null,
     paymentFailed: subscription.status === "past_due",
   };
@@ -98,4 +123,21 @@ export async function cancelSubscriptions(customerId: string): Promise<void> {
 
 export async function deleteStripeCustomer(customerId: string): Promise<void> {
   await getStripe().customers.del(customerId);
+}
+
+export async function handleStripeEvent(event: Stripe.Event): Promise<void> {
+  switch (event.type) {
+    case "checkout.session.completed":
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted":
+    case "customer.subscription.paused":
+    case "customer.subscription.resumed": {
+      const { customer } = event.data.object;
+      const customerId = typeof customer === "string" ? customer : customer?.id;
+      if (customerId) {
+        await syncSubscription(customerId);
+      }
+    }
+  }
 }

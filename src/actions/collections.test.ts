@@ -14,9 +14,11 @@ import {
   setCollectionFavorite as setCollectionFavoriteInDb,
   updateCollection as updateCollectionInDb,
 } from "@/lib/db/collections";
+import { canAddCollection } from "@/lib/db/usage-limits";
 
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/lib/db/usage-limits", () => ({ canAddCollection: vi.fn() }));
 vi.mock("@/lib/db/collections", () => ({
   createCollection: vi.fn(),
   deleteCollection: vi.fn(),
@@ -32,14 +34,15 @@ const NOT_FOUND = {
 };
 const INPUT = { name: " React Patterns ", description: " Hooks and more " };
 
-function mockSession(session: { user: { id: string } } | null) {
+function mockSession(session: { user: { id: string; isPro: boolean } } | null) {
   // `auth` has several overloads; the action uses the one that returns the session.
   vi.mocked(auth).mockResolvedValue(session as never);
 }
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  mockSession({ user: { id: USER_ID } });
+  mockSession({ user: { id: USER_ID, isPro: false } });
+  vi.mocked(canAddCollection).mockResolvedValue(true);
   vi.mocked(createCollectionInDb).mockResolvedValue(COLLECTION);
   vi.mocked(updateCollectionInDb).mockResolvedValue(COLLECTION);
   vi.mocked(deleteCollectionInDb).mockResolvedValue(true);
@@ -82,6 +85,21 @@ describe("createCollection", () => {
     expect(createCollectionInDb).not.toHaveBeenCalled();
   });
 
+  it("refuses a collection when the Free plan's limit is reached", async () => {
+    vi.mocked(canAddCollection).mockResolvedValue(false);
+
+    expect(await createCollection(INPUT)).toEqual({
+      success: false,
+      error: "The Free plan includes 3 collections. Upgrade to Pro to add more.",
+      upgradeRequired: true,
+    });
+    expect(canAddCollection).toHaveBeenCalledExactlyOnceWith(
+      USER_ID,
+      expect.objectContaining({ isPro: false }),
+    );
+    expect(createCollectionInDb).not.toHaveBeenCalled();
+  });
+
   it("returns an error when creating fails", async () => {
     vi.mocked(createCollectionInDb).mockRejectedValue(new Error("database down"));
 
@@ -93,6 +111,12 @@ describe("createCollection", () => {
 });
 
 describe("updateCollection", () => {
+  it("still saves a collection above the Free plan's limit", async () => {
+    vi.mocked(canAddCollection).mockResolvedValue(false);
+
+    expect(await updateCollection("col1", INPUT)).toEqual({ success: true, data: COLLECTION });
+  });
+
   it("saves the trimmed fields for the signed-in user and returns the collection", async () => {
     expect(await updateCollection("col1", INPUT)).toEqual({ success: true, data: COLLECTION });
     expect(updateCollectionInDb).toHaveBeenCalledExactlyOnceWith(USER_ID, "col1", {

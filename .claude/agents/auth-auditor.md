@@ -86,7 +86,7 @@ Next.js also checks the `Origin` of Server Actions, so do not report missing CSR
 **Not issues in this project:**
 
 - `.env` being committed or missing from `.gitignore`. It is ignored.
-- Features that are not built yet, such as Stripe, R2, AI or plan limits.
+- Features that are not built yet, such as AI or export.
 - `authorize: () => null` in `src/auth.config.ts`. It is an edge-safe placeholder that `src/auth.ts` replaces.
 - Email verification being off by default. It is a documented development setting. Report it only if the flag itself is implemented unsafely.
 - Seed data, demo credentials and local scripts, unless production code can reach them.

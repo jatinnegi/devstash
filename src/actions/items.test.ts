@@ -19,12 +19,19 @@ import {
   setItemPinned,
   updateItem as updateItemInDb,
 } from "@/lib/db/items";
+import { canAddItem } from "@/lib/db/usage-limits";
+import { canUsePro } from "@/lib/plan";
 import { deleteStoredFile, getStoredFileInfo } from "@/lib/r2";
 import type { CreateItemInput } from "@/lib/validations/items";
 
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/r2", () => ({ deleteStoredFile: vi.fn(), getStoredFileInfo: vi.fn() }));
+vi.mock("@/lib/plan", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/plan")>()),
+  canUsePro: vi.fn(),
+}));
+vi.mock("@/lib/db/usage-limits", () => ({ canAddItem: vi.fn() }));
 vi.mock("@/lib/db/collections", () => ({ ownsCollections: vi.fn() }));
 vi.mock("@/lib/db/items", () => ({
   createItem: vi.fn(),
@@ -54,14 +61,16 @@ const COLLECTION_ERROR = {
 };
 const NOT_FOUND = { success: false, error: "Item not found. It may have been deleted." };
 
-function mockSession(session: { user: { id: string } } | null) {
+function mockSession(session: { user: { id: string; isPro: boolean } } | null) {
   // `auth` has several overloads; the action uses the one that returns the session.
   vi.mocked(auth).mockResolvedValue(session as never);
 }
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  mockSession({ user: { id: USER_ID } });
+  mockSession({ user: { id: USER_ID, isPro: false } });
+  vi.mocked(canUsePro).mockReturnValue(true);
+  vi.mocked(canAddItem).mockResolvedValue(true);
   vi.mocked(ownsCollections).mockResolvedValue(true);
   vi.mocked(getItemKind).mockResolvedValue({ contentType: "TEXT", typeName: "snippet" });
   vi.mocked(createItemInDb).mockResolvedValue(ITEM as never);
@@ -261,6 +270,52 @@ describe("createItem with a file", () => {
       error: "Could not create the item. Please try again.",
     });
     expect(createItemInDb).not.toHaveBeenCalled();
+  });
+});
+
+describe("createItem on the Free plan", () => {
+  const LIMIT_ERROR = {
+    success: false,
+    error: "The Free plan includes 50 items. Upgrade to Pro to add more.",
+    upgradeRequired: true,
+  };
+
+  beforeEach(() => {
+    vi.mocked(canUsePro).mockReturnValue(false);
+  });
+
+  it("creates an item below the limit", async () => {
+    expect(await createItem({ ...INPUT, type: "snippet" })).toEqual({ success: true, data: ITEM });
+    expect(canAddItem).toHaveBeenCalledExactlyOnceWith(
+      USER_ID,
+      expect.objectContaining({ isPro: false }),
+    );
+  });
+
+  it("refuses an item when the limit is reached", async () => {
+    vi.mocked(canAddItem).mockResolvedValue(false);
+
+    expect(await createItem({ ...INPUT, type: "snippet" })).toEqual(LIMIT_ERROR);
+    expect(createItemInDb).not.toHaveBeenCalled();
+  });
+
+  it.each(["file", "image"] as const)("refuses a %s without reading the file", async (type) => {
+    const file = { key: `${USER_ID}/abc.pdf`, name: "Report.pdf" };
+
+    expect(await createItem({ type, title: "Report", tags: [], file })).toEqual({
+      success: false,
+      error: "Files and images need the Pro plan.",
+      upgradeRequired: true,
+    });
+    expect(getStoredFileInfo).not.toHaveBeenCalled();
+    expect(createItemInDb).not.toHaveBeenCalled();
+  });
+
+  it("still saves and deletes existing items above the limit", async () => {
+    vi.mocked(canAddItem).mockResolvedValue(false);
+
+    expect(await updateItem(ITEM_ID, INPUT)).toMatchObject({ success: true });
+    expect(await deleteItem(ITEM_ID)).toMatchObject({ success: true });
   });
 });
 

@@ -10,6 +10,8 @@ import {
   setCollectionFavorite as setCollectionFavoriteInDb,
   updateCollection as updateCollectionInDb,
 } from "@/lib/db/collections";
+import { canAddCollection } from "@/lib/db/usage-limits";
+import { FREE_LIMITS } from "@/lib/plan";
 import {
   collectionIdSchema,
   createCollectionSchema,
@@ -26,7 +28,12 @@ export type CollectionFieldErrors = Partial<Record<keyof CreateCollectionInput, 
 
 export type SaveCollectionResult =
   | { success: true; data: CollectionSummary }
-  | { success: false; error: string; fieldErrors?: CollectionFieldErrors };
+  | {
+      success: false;
+      error: string;
+      fieldErrors?: CollectionFieldErrors;
+      upgradeRequired?: true;
+    };
 
 export type DeleteCollectionResult =
   | { success: true; data: { id: string } }
@@ -55,6 +62,13 @@ export async function createCollection(input: CreateCollectionInput): Promise<Sa
   }
 
   try {
+    if (!(await canAddCollection(userId, session.user))) {
+      return {
+        success: false,
+        error: `The Free plan includes ${FREE_LIMITS.collections} collections. Upgrade to Pro to add more.`,
+        upgradeRequired: true,
+      };
+    }
     return { success: true, data: await createCollectionInDb(userId, parsed.data) };
   } catch (error) {
     console.error("Creating the collection failed", error);

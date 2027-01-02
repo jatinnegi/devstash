@@ -6,6 +6,7 @@ import {
   createPortalUrl,
   deleteStripeCustomer,
   getSubscriptionSummary,
+  handleStripeEvent,
   syncSubscription,
 } from "@/lib/billing";
 import { getBillingAccount, saveStripeCustomerId, saveSubscription } from "@/lib/db/billing";
@@ -194,9 +195,28 @@ describe("getSubscriptionSummary", () => {
   const CANCEL_AT = "2027-03-01T00:00:00.000Z";
   const toSeconds = (date: string) => Date.parse(date) / 1000;
 
-  function mockSubscription({ status = "active", interval = "month", cancelAt = "" } = {}) {
+  // A schedule also has the current phase, and keeps the earlier ones.
+  function createSchedule(nextPrice: unknown) {
+    return {
+      phases: [
+        {
+          start_date: toSeconds("2027-01-01T00:00:00.000Z"),
+          items: [{ price: { recurring: { interval: "year" } } }],
+        },
+        { start_date: toSeconds(PERIOD_END), items: [{ price: nextPrice }] },
+      ],
+    };
+  }
+
+  function mockSubscription({
+    status = "active",
+    interval = "month",
+    cancelAt = "",
+    schedule = null as unknown,
+  } = {}) {
     stripe.subscriptions.retrieve.mockResolvedValue({
       status,
+      schedule,
       cancel_at: cancelAt ? toSeconds(cancelAt) : null,
       // Stays false for newer subscriptions, also when a cancellation is scheduled.
       cancel_at_period_end: false,
@@ -215,10 +235,40 @@ describe("getSubscriptionSummary", () => {
     expect(await getSubscriptionSummary("sub_1")).toEqual({
       period,
       periodEnd: PERIOD_END,
+      nextPeriod: null,
       isEnding: false,
       paymentFailed: false,
     });
-    expect(stripe.subscriptions.retrieve).toHaveBeenCalledExactlyOnceWith("sub_1");
+    expect(stripe.subscriptions.retrieve).toHaveBeenCalledExactlyOnceWith("sub_1", {
+      expand: ["schedule.phases.items.price"],
+    });
+  });
+
+  it("shows a scheduled switch to monthly", async () => {
+    mockSubscription({
+      interval: "year",
+      schedule: createSchedule({ recurring: { interval: "month" } }),
+    });
+
+    expect(await getSubscriptionSummary("sub_1")).toMatchObject({
+      period: "yearly",
+      periodEnd: PERIOD_END,
+      nextPeriod: "monthly",
+      isEnding: false,
+    });
+  });
+
+  it.each([
+    { name: "keeps the period", schedule: createSchedule({ recurring: { interval: "year" } }) },
+    { name: "has a deleted price", schedule: createSchedule({ id: "price_1", deleted: true }) },
+    { name: "has no next phase", schedule: { phases: [] } },
+  ])("shows no switch if the schedule $name", async ({ schedule }) => {
+    mockSubscription({ interval: "year", schedule });
+
+    expect(await getSubscriptionSummary("sub_1")).toMatchObject({
+      period: "yearly",
+      nextPeriod: null,
+    });
   });
 
   it("shows a scheduled cancellation", async () => {
@@ -266,5 +316,61 @@ describe("deleteStripeCustomer", () => {
     await deleteStripeCustomer(CUSTOMER_ID);
 
     expect(stripe.customers.del).toHaveBeenCalledExactlyOnceWith(CUSTOMER_ID);
+  });
+});
+
+describe("handleStripeEvent", () => {
+  function createEvent(type: string, customer: unknown = CUSTOMER_ID) {
+    return { type, data: { object: { customer } } } as never;
+  }
+
+  it.each([
+    "checkout.session.completed",
+    "customer.subscription.created",
+    "customer.subscription.updated",
+    "customer.subscription.deleted",
+    "customer.subscription.paused",
+    "customer.subscription.resumed",
+  ])("updates the customer's plan for %s", async (type) => {
+    mockSubscriptions({ id: "sub_1", status: "active" });
+
+    await handleStripeEvent(createEvent(type));
+
+    expect(saveSubscription).toHaveBeenCalledExactlyOnceWith(CUSTOMER_ID, "sub_1");
+  });
+
+  it("saves the current state from Stripe, not the one in a late event", async () => {
+    mockSubscriptions({ id: "sub_2", status: "active" });
+
+    await handleStripeEvent(createEvent("customer.subscription.deleted"));
+
+    expect(saveSubscription).toHaveBeenCalledExactlyOnceWith(CUSTOMER_ID, "sub_2");
+  });
+
+  it("accepts a customer sent as an object", async () => {
+    await handleStripeEvent(createEvent("customer.subscription.updated", { id: CUSTOMER_ID }));
+
+    expect(saveSubscription).toHaveBeenCalledExactlyOnceWith(CUSTOMER_ID, null);
+  });
+
+  it.each([
+    { name: "another event", event: createEvent("invoice.paid") },
+    {
+      name: "a checkout without a customer",
+      event: createEvent("checkout.session.completed", null),
+    },
+  ])("ignores $name", async ({ event }) => {
+    await handleStripeEvent(event);
+
+    expect(stripe.subscriptions.list).not.toHaveBeenCalled();
+    expect(saveSubscription).not.toHaveBeenCalled();
+  });
+
+  it("passes on a failure, so Stripe sends the event again", async () => {
+    vi.mocked(saveSubscription).mockRejectedValue(new Error("Database unreachable"));
+
+    await expect(handleStripeEvent(createEvent("customer.subscription.updated"))).rejects.toThrow(
+      "Database unreachable",
+    );
   });
 });

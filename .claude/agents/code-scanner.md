@@ -56,7 +56,7 @@ All of these are built. Audit each one for the problems above, and also check th
 
 ## What NOT to report
 
-- **Features that are not implemented yet.** The app is being built in phases. These are not built yet, so their absence is not an issue: Stripe and billing, AI features, export, the Free plan's item and collection limits, custom item types, the `/search` page, and the `/pricing` page. If you find code for any of them, it has been built since this list was written, so audit it like everything else.
+- **Features that are not implemented yet.** The app is being built in phases. These are not built yet, so their absence is not an issue: AI features, export, custom item types, the `/search` page, and the `/pricing` page. If you find code for any of them, it has been built since this list was written, so audit it like everything else.
 - **Missing component tests.** Only server actions and utilities are unit tested.
 - **`.env` and git.** `.env` IS in `.gitignore`. Do not report it as committed or not ignored. Only report an env problem if you have verified it: run `git check-ignore -v .env` and `git ls-files .env` and include the output as evidence.
 - Generated code: `src/generated/`, `prisma/migrations/`, and shadcn primitives in `src/components/ui/` (unless a project file misuses them).

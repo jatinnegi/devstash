@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { BillingSection } from "@/components/settings/BillingSection";
 import { ChangePasswordDialog } from "@/components/settings/ChangePasswordDialog";
 import { DeleteAccountDialog } from "@/components/settings/DeleteAccountDialog";
 import { EditorPreferencesForm } from "@/components/settings/EditorPreferencesForm";
@@ -13,8 +14,8 @@ import { getCurrentUserId, getProfileUser } from "@/lib/db/user";
 
 export const metadata: Metadata = { title: "Settings · DevStash" };
 
-export default async function SettingsPage() {
-  const userId = await getCurrentUserId();
+export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
+  const [userId, query] = await Promise.all([getCurrentUserId(), searchParams]);
   const user = await getProfileUser(userId);
   // The session can outlive a deleted account.
   if (!user) {
@@ -38,6 +39,12 @@ export default async function SettingsPage() {
       >
         <Suspense fallback={<Skeleton className="h-88 rounded-xl" />}>
           <EditorPreferencesForm />
+        </Suspense>
+      </PageSection>
+
+      <PageSection title="Billing" description="Your plan and payment details.">
+        <Suspense fallback={<Skeleton className="h-20 rounded-xl" />}>
+          <BillingSection userId={userId} checkoutDone={query.checkout === "success"} />
         </Suspense>
       </PageSection>
 

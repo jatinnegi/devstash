@@ -1,10 +1,33 @@
-# Current Feature
+# Current Feature: Stripe Integration Phase 2 - Webhooks, Feature Gating & UI
 
 ## Status
 
+In Progress
+
 ## Goals
 
+- **Webhook:** `POST /api/webhooks/stripe` verifies the signature with the raw body (400 if invalid), handles `checkout.session.completed` and `customer.subscription.created`, `.updated`, `.deleted`, `.paused` and `.resumed` through `syncSubscription`, returns 500 if handling fails and 200 for other events
+- **Checkout and portal:** `startCheckout` (takes `monthly` or `yearly`, never a price ID) and `openBillingPortal` server actions return a Stripe URL; both Stripe pages return through `GET /api/billing/return`, which syncs the subscription and redirects to `/settings`
+- **Billing section on `/settings`**, between Editor and Password: limits and yearly ($72) / monthly ($8) buttons on Free; billing period, renewal date or "Pro until …", and "Manage billing" on Pro; notice after a successful checkout, warning after a failed payment; still shows the plan if Stripe can't be reached; loading skeleton
+- **Feature gating:** `createItem` refuses item 51 on Free and file and image items without Pro, `createCollection` refuses collection 4 on Free; the error toast has an "Upgrade" button that opens `/settings`; only creating is blocked after a downgrade
+- **Account deletion:** cancel the subscription first and keep the account if that fails; delete the Stripe customer afterwards and only log a failure; the dialog says that a subscription ends immediately, without a refund
+- **Homepage:** "Get Pro" links to `/settings`; signed-out visitors sign in first and come back
+- **Unit tests** for `src/lib/stripe.ts`, `src/lib/billing.ts` and `src/actions/` (billing, items, collections, profile), as listed in the spec
+- **Docs:** update `context/project-overview.md` (§4) and the unbuilt features in the `code-scanner` and `auth-auditor` agents
+
 ## Notes
+
+- Spec: `context/features/stripe-phase-2-spec.md` (files to create and modify, unit tests, 13 manual tests); the code for every file is in `docs/stripe-integration-plan.md`
+- Prerequisites: Phase 1 is merged; Stripe sandbox set up as in the plan under "Stripe Dashboard setup"; Stripe CLI 1.51.0 or later with `stripe listen --all-snapshot --forward-to localhost:3000/api/webhooks/stripe`, and its `whsec_…` value in `STRIPE_WEBHOOK_SECRET`
+- Account deletion must be in the same release as the checkout, or deleted users keep being charged
+- Do the webhook's work before responding, because Stripe only retries after an error
+- With the Stripe CLI, the checkout returns without waiting for the webhook, so `/api/billing/return` syncs first
+- `src/proxy.ts` needs no change, because it doesn't match `/api`
+- Unit tests only run for `src/actions` and `src/lib`, so keep the route files thin
+- Uploads and content search are already gated
+- Set `ENFORCE_PLAN_LIMITS=true` only while testing the limits locally
+- Before deploying to production, which already has `ENFORCE_PLAN_LIMITS=true`: repeat the Dashboard setup in live mode, create the live webhook, set the live `STRIPE_*` variables in Vercel (not in `.env.production`) and correct the pricing text (AI, export and full content search aren't built)
+- Out of scope: AI features, export, custom types, tax, refunds, Pro badge in the New Item dialog's type selector
 
 ## History
 

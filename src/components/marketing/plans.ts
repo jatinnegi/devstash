@@ -1,6 +1,5 @@
 import { GET_STARTED } from "@/components/marketing/links";
-
-export type BillingPeriod = "monthly" | "yearly";
+import type { BillingPeriod } from "@/lib/validations/billing";
 
 interface PlanPrice {
   amount: string;
@@ -20,6 +19,11 @@ export interface Plan {
 
 const FREE_PRICE: PlanPrice = { amount: "$0", note: "For trying it out and small stashes" };
 
+export const PRO_PRICES: Record<BillingPeriod, PlanPrice> = {
+  monthly: { amount: "$8", per: "month", note: "Billed every month" },
+  yearly: { amount: "$72", per: "year", note: "$6 a month, billed once a year" },
+};
+
 export const PLANS: Plan[] = [
   {
     name: "Free",
@@ -36,13 +40,10 @@ export const PLANS: Plan[] = [
   },
   {
     name: "Pro",
-    prices: {
-      monthly: { amount: "$8", per: "month", note: "Billed every month" },
-      yearly: { amount: "$72", per: "year", note: "$6 a month, billed once a year" },
-    },
+    prices: PRO_PRICES,
     callToAction: "Get Pro",
-    // Until Stripe billing exists.
-    href: "/register",
+    // Signed-out visitors go through sign-in first and then come back.
+    href: "/settings",
     features: [
       "Unlimited items",
       "Unlimited collections",
