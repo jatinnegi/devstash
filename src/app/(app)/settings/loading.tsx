@@ -19,6 +19,11 @@ export default function SettingsLoading() {
       </section>
 
       <section className="flex flex-col gap-4">
+        <Skeleton className="h-6 w-20" />
+        <Skeleton className="h-20 rounded-xl" />
+      </section>
+
+      <section className="flex flex-col gap-4">
         <Skeleton className="h-6 w-24" />
         <Skeleton className="h-8 w-40 rounded-lg" />
       </section>

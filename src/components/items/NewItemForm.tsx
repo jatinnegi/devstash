@@ -19,7 +19,7 @@ interface NewItemFormProps {
   initialType: SystemItemType;
   pending: boolean;
   startTransition: TransitionStartFunction;
-  onCreated: () => void;
+  onClose: () => void;
 }
 
 // The server validates the values.
@@ -27,7 +27,7 @@ export function NewItemForm({
   initialType,
   pending,
   startTransition,
-  onCreated,
+  onClose,
 }: NewItemFormProps) {
   const router = useRouter();
   const [type, setType] = useState(initialType);
@@ -59,11 +59,20 @@ export function NewItemForm({
         });
         if (result.success) {
           toast.success("Item created");
-          onCreated();
+          onClose();
           router.refresh();
         } else {
           setErrors(result.fieldErrors ?? {});
-          toast.error(result.error);
+          toast.error(result.error, {
+            action: result.upgradeRequired && {
+              label: "Upgrade",
+              onClick: () => {
+                // The dialog is in the layout, so it would stay open on top of the settings.
+                onClose();
+                router.push("/settings");
+              },
+            },
+          });
         }
       } catch {
         // The connection dropped, or the proxy redirected a signed-out user to the sign-in page.

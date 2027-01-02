@@ -3,10 +3,11 @@
 import { useState } from "react";
 
 import { PlanCard } from "@/components/marketing/PlanCard";
-import { type BillingPeriod, PLANS } from "@/components/marketing/plans";
+import { PLANS } from "@/components/marketing/plans";
 import { Reveal } from "@/components/marketing/Reveal";
 import { SectionHeader } from "@/components/marketing/SectionHeader";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import type { BillingPeriod } from "@/lib/validations/billing";
 
 const BILLING_OPTIONS: { value: BillingPeriod; label: string; saving?: string }[] = [
   { value: "monthly", label: "Monthly" },

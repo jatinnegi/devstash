@@ -1,9 +1,10 @@
 import { CheckListItem } from "@/components/marketing/CheckListItem";
 import { CtaLink } from "@/components/marketing/CtaLink";
-import type { BillingPeriod, Plan } from "@/components/marketing/plans";
+import type { Plan } from "@/components/marketing/plans";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import type { BillingPeriod } from "@/lib/validations/billing";
 
 interface PlanCardProps {
   plan: Plan;

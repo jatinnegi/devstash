@@ -33,7 +33,7 @@ export function NewCollectionDialog() {
         <CollectionForm
           pending={pending}
           startTransition={startTransition}
-          onSaved={() => setOpen(false)}
+          onClose={() => setOpen(false)}
         />
       </DialogContent>
     </Dialog>

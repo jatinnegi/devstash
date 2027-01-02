@@ -43,7 +43,7 @@ export function NewItemDialog({ type }: NewItemDialogProps) {
           initialType={type ?? SYSTEM_ITEM_TYPES[0]}
           pending={pending}
           startTransition={startTransition}
-          onCreated={() => setOpen(false)}
+          onClose={() => setOpen(false)}
         />
       </DialogContent>
     </Dialog>

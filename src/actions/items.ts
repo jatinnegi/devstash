@@ -15,9 +15,11 @@ import {
   updateItem as updateItemInDb,
   type ItemFileData,
 } from "@/lib/db/items";
+import { canAddItem } from "@/lib/db/usage-limits";
 import { isUserFileKey } from "@/lib/file-keys";
 import { getFileError, isFileItemTypeName } from "@/lib/file-types";
 import { getItemTypeFields, SYSTEM_ITEM_TYPES } from "@/lib/item-types";
+import { canUsePro, FREE_LIMITS } from "@/lib/plan";
 import { deleteStoredFile, getStoredFileInfo } from "@/lib/r2";
 import {
   createItemSchema,
@@ -38,7 +40,12 @@ export type CreateItemFieldErrors = Partial<Record<keyof CreateItemInput, string
 
 export type CreateItemResult =
   | { success: true; data: ItemDetail }
-  | { success: false; error: string; fieldErrors?: CreateItemFieldErrors };
+  | {
+      success: false;
+      error: string;
+      fieldErrors?: CreateItemFieldErrors;
+      upgradeRequired?: true;
+    };
 
 export type UpdateItemResult =
   | { success: true; data: ItemDetail }
@@ -127,6 +134,19 @@ async function getFileData(
     : { data: { fileUrl: file.key, fileName: file.name, fileSize: stored.size } };
 }
 
+// Null if the user's plan allows the new item.
+async function getPlanError(
+  user: { id: string; isPro: boolean },
+  isProType: boolean,
+): Promise<string | null> {
+  if (isProType && !canUsePro(user)) {
+    return "Files and images need the Pro plan.";
+  }
+  return (await canAddItem(user.id, user))
+    ? null
+    : `The Free plan includes ${FREE_LIMITS.items} items. Upgrade to Pro to add more.`;
+}
+
 export async function createItem(input: CreateItemInput): Promise<CreateItemResult> {
   const session = await auth();
   const userId = session?.user?.id;
@@ -143,7 +163,12 @@ export async function createItem(input: CreateItemInput): Promise<CreateItemResu
 
   try {
     // The schema only accepts the names in this list.
-    const { contentType } = SYSTEM_ITEM_TYPES.find(({ name }) => name === type)!;
+    const { contentType, pro } = SYSTEM_ITEM_TYPES.find(({ name }) => name === type)!;
+    const planError = await getPlanError(session.user, pro);
+    if (planError) {
+      return { success: false, error: planError, upgradeRequired: true };
+    }
+
     const kind = { contentType, typeName: type };
     const errors = getMissingFieldErrors(kind, data) ?? (await getCollectionErrors(userId, data));
     if (errors) {

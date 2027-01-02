@@ -37,7 +37,7 @@ export function EditCollectionDialog({
           collection={collection}
           pending={pending}
           startTransition={startTransition}
-          onSaved={() => onOpenChange(false)}
+          onClose={() => onOpenChange(false)}
         />
       </DialogContent>
     </Dialog>

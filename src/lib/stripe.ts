@@ -23,3 +23,8 @@ export function getStripe(): Stripe {
 export function getPriceId(period: BillingPeriod): string {
   return requireEnv(period === "yearly" ? "STRIPE_PRICE_YEARLY" : "STRIPE_PRICE_MONTHLY");
 }
+
+// Throws a StripeSignatureVerificationError if the request isn't from Stripe.
+export function verifyWebhookEvent(body: string, signature: string): Stripe.Event {
+  return getStripe().webhooks.constructEvent(body, signature, requireEnv("STRIPE_WEBHOOK_SECRET"));
+}

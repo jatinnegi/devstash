@@ -20,7 +20,7 @@ interface CollectionFormProps {
   collection?: CollectionDetails;
   pending: boolean;
   startTransition: TransitionStartFunction;
-  onSaved: () => void;
+  onClose: () => void;
 }
 
 // The server validates the values.
@@ -28,7 +28,7 @@ export function CollectionForm({
   collection,
   pending,
   startTransition,
-  onSaved,
+  onClose,
 }: CollectionFormProps) {
   const router = useRouter();
   const [name, setName] = useState(collection?.name ?? "");
@@ -45,11 +45,20 @@ export function CollectionForm({
           : await createCollection(input);
         if (result.success) {
           toast.success(collection ? "Collection saved" : "Collection created");
-          onSaved();
+          onClose();
           router.refresh();
         } else {
           setErrors(result.fieldErrors ?? {});
-          toast.error(result.error);
+          toast.error(result.error, {
+            action: result.upgradeRequired && {
+              label: "Upgrade",
+              onClick: () => {
+                // The dialog is in the layout, so it would stay open on top of the settings.
+                onClose();
+                router.push("/settings");
+              },
+            },
+          });
         }
       } catch {
         // The connection dropped, or the proxy redirected a signed-out user to the sign-in page.

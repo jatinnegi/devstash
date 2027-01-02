@@ -132,13 +132,15 @@ devstash/
 │   │   │   ├── upload/route.ts              # R2 presigned URLs
 │   │   │   ├── ai/[action]/route.ts         # tag | summary | explain | optimize
 │   │   │   ├── export/route.ts              # JSON / ZIP export
-│   │   │   └── webhooks/stripe/route.ts
+│   │   │   ├── billing/return/route.ts      # Return from Stripe: updates the plan, then opens the settings
+│   │   │   └── webhooks/stripe/route.ts     # Stripe events (signature checked)
 │   │   ├── globals.css           # Tailwind v4 + theme tokens
 │   │   ├── error.tsx             # Error page; (app) and (auth) have their own
 │   │   └── layout.tsx            # Root layout, theme provider, toaster
 │   ├── actions/                  # Server Actions (mutations)
 │   │   ├── auth.ts               # Sign in (credentials, GitHub), sign out, password reset
-│   │   ├── profile.ts            # Change password, delete account
+│   │   ├── profile.ts            # Change password, delete account (also cancels the subscription)
+│   │   ├── billing.ts            # Open the Stripe checkout or customer portal
 │   │   ├── items.ts              # Create, update, delete, favorite or pin an item
 │   │   ├── collections.ts        # Create, update, delete or favorite a collection
 │   │   ├── editor-preferences.ts # Save the code editor preferences
@@ -155,7 +157,7 @@ devstash/
 │   │   ├── marketing/            # Landing page: one component per section (Hero, Features, …), MarketingNav (also on the auth pages), ChaosIcons, PricingPlans, Reveal
 │   │   ├── search/               # SearchBar (opens the command palette), SearchPalette, SearchResults, HighlightedText
 │   │   ├── profile/              # ProfileInfo, UsageStats
-│   │   ├── settings/             # ThemePicker, EditorPreferencesForm, ChangePasswordDialog, DeleteAccountDialog
+│   │   ├── settings/             # ThemePicker, EditorPreferencesForm, BillingSection, UpgradeButtons, ManageBillingButton, ChangePasswordDialog, DeleteAccountDialog
 │   │   └── shared/               # AppLogo, UserAvatar, EmptyState, FavoriteStar, PageError, PageNavigation, PageSection, Skeletons, TypeIcon, UpgradeGate
 │   ├── lib/
 │   │   ├── db.ts                 # Prisma client singleton
@@ -176,8 +178,8 @@ devstash/
 │   │   ├── file-keys.ts          # R2 keys: `<userId>/<random>.<ext>`
 │   │   ├── content-disposition.ts # Download header with the original file name
 │   │   ├── openai.ts             # OpenAI client + prompt helpers
-│   │   ├── stripe.ts             # Stripe client + price IDs
-│   │   ├── billing.ts            # Checkout, customer portal, subscription sync (the only code that changes isPro)
+│   │   ├── stripe.ts             # Stripe client, price IDs, webhook signature check
+│   │   ├── billing.ts            # Checkout, customer portal, webhook events, subscription sync (the only code that changes isPro)
 │   │   ├── plan.ts               # ENFORCE_PLAN_LIMITS gate + FREE_LIMITS
 │   │   ├── rate-limit.ts         # Upstash rate limits per IP and per account
 │   │   ├── item-types.ts         # System type constants (name, slug, icon, color)
